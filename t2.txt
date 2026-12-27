@@ -1,0 +1,237 @@
+  .hero-in{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:32px;padding-bottom:32px}
+  .hero h1{font-size:34px}
+  .notice-board{transform:none}
+  .sprint-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .home-2col,.wanted-layout{grid-template-columns:1fr}
+  .side-stack{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+  .lib-layout{grid-template-columns:1fr;padding-top:16px}
+  .filter-panel{position:fixed;inset:0;z-index:110;border-radius:0;max-height:none;display:none;padding:20px}
+  .filter-panel.open{display:block}
+  #closeFilterMobile{display:inline-flex!important}
+  .mobile-filter-btn{display:inline-flex}
+  .points-rules{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .detail-wrap{grid-template-columns:1fr;height:auto;max-height:calc(88vh - 65px);overflow:auto}
+  .detail-right{overflow:visible}
+  .detail-scroll{overflow:visible}
+  .preview-pane{border-right:none;border-bottom:1px solid var(--line)}
+  .preview-scroll{max-height:52vh;padding:16px}
+  .paper-sheet{min-height:520px;padding:26px 24px}
+  .profile-layout{grid-template-columns:1fr}
+  .profile-nav{position:static;display:flex;overflow-x:auto;padding:6px}
+  .pnav-item{width:auto;white-space:nowrap;flex:none}
+}
+@media (max-width:720px){
+  body{padding-bottom:66px;font-size:13.5px}
+  .container{padding:0 16px}
+  .topbar-in{height:62px;gap:10px}
+  .brand-logo{width:112px}
+  .top-right{gap:4px}
+  .top-search{display:none}
+  .points-pill{padding:5px 8px;font-size:11.5px}
+  .btn-upload-label{display:none}
+  #uploadTopBtn{padding:9px 11px}
+  .hero-in{padding-top:24px;gap:22px}
+  .hero h1{font-size:28px;line-height:1.35}
+  .hero-desc{font-size:14px}
+  .hero-search{flex-wrap:wrap;padding:8px}
+  .hero-search input{width:0;min-width:0;flex:1 1 calc(100% - 40px);padding:8px}
+  .hero-search .btn{width:100%;margin-top:4px}
+  .hero-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+  .hstat b{font-size:21px}
+  .section{padding:26px 0}
+  .sec-title{font-size:20px}
+  .cat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .cat-tile{padding:11px 4px 9px;gap:5px;border-radius:12px}
+  .cat-seal{width:38px;height:38px;font-size:20px;border-radius:10px}
+  .cat-tile b{font-size:11.5px}
+  .cat-tile span{font-size:10px}
+  .sprint{padding:18px 16px}
+  .sprint-cards{grid-template-columns:1fr}
+  .sprint-card h4{min-height:0}
+  .res-grid,.res-grid.home-grid{grid-template-columns:1fr}
+  .res-grid.list-view .res-card{flex-direction:column}
+  .res-grid.list-view .cover{width:100%;height:120px;min-height:0}
+  .side-stack{grid-template-columns:1fr}
+  .seg-tab{padding:6px 11px;font-size:12px}
+  .page-title{font-size:23px}
+  .page-head{padding:18px 0}
+  .lib-search-row{flex-wrap:wrap}
+  .lib-search{flex:1 1 100%}
+  .wanted-card{padding:16px}
+  .wc-top{flex-direction:row}
+  .bounty-badge{min-width:68px;padding:7px 9px}
+  .podium-grid{grid-template-columns:1fr}
+  .podium-card.top1{transform:none}
+  .points-rules{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .profile-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  .pstat{padding:12px}
+  .pstat b{font-size:20px}
+  .profile-hero{padding:20px}
+  .modal-backdrop{padding:0;align-items:flex-end}
+  .modal{border-radius:20px 20px 0 0;max-height:94vh;max-width:100%!important}
+  .modal-detail{height:94vh}
+  .detail-modal.fullscreen .detail-wrap{height:calc(94vh - 69px)}
+  .modal-body{padding:16px}
+  .form-grid{grid-template-columns:1fr}
+  .d-actionbar{flex-wrap:wrap;padding:11px 14px;position:sticky;bottom:0;z-index:5}
+  .d-actionbar .btn{flex:1}
+  .paper-sheet{padding:22px 18px}
+  .paper-title{font-size:20px}
+  .notif-panel{position:fixed;left:12px;right:12px;top:66px;width:auto}
+  .mobile-tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.97);backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:65;padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+  .mtab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--muted);padding:3px 0}
+  .mtab.active{color:var(--red);font-weight:700}
+  .mtab-plus{width:38px;height:38px;border-radius:13px;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-4px;box-shadow:0 4px 12px rgba(155,28,46,.28)}
+  footer.site-footer{margin-bottom:0}
+}
+.link-box{background:#FBF7F3;border:1px solid #EADCD2;border-radius:12px;padding:13px 14px;margin:0 0 14px}
+.link-box-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.link-url{display:block;font-size:12px;color:#2D5F8B;word-break:break-all;line-height:1.55;text-decoration:underline;margin:4px 0 10px}
+.link-code-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.code-big{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;background:#fff;border:1px dashed #D9C8BC;border-radius:8px;padding:5px 12px;font-weight:800;color:var(--red);font-size:16px}
+.nd-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:6px;font-size:11.5px;font-weight:700}
+.paper-link-box{background:#F6F3EE;border:1px dashed #C9BFB3;border-radius:10px;padding:14px;margin:14px 0;word-break:break-all}
+</style>
+<style>@media (max-width:1380px){#topAuthBtn{display:none!important}}</style>
+
+</head>
+<body>
+<header class="topbar">
+  <div class="container topbar-in">
+    <div class="brand" data-act="go" data-route="home" title="返回首页">
+      <img class="brand-logo" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WOXobQY3moSA01xzImRc3YlUngk" alt="华东政法大学">
+      <div class="brand-div"></div>
+      <div class="brand-text"><span class="brand-name">明珠知库</span><span class="brand-sub">华政同学共享笔记库</span></div>
+    </div>
+    <nav class="topnav" id="topNav">
+      <button class="nav-link" data-act="go" data-route="home">首页</button>
+      <button class="nav-link" data-act="go" data-route="library">资料库</button>
+      <button class="nav-link" data-act="go" data-route="wanted">互助广场</button>
+      <button class="nav-link" data-act="go" data-route="board">热心榜</button>
+      <button class="nav-link" data-act="go" data-route="profile">我的空间</button>
+    </nav>
+    <div class="top-right">
+      <form class="top-search" id="globalSearchForm">
+        <span id="topSearchIcon"></span>
+        <input type="text" name="q" id="globalSearchInput" placeholder="搜课程 / 笔记 / 真题" autocomplete="off">
+      </form>
+      <button type="button" class="points-pill" id="cloudSyncBadge" data-act="syncNow" title="点击立即同步全站同学最新上传的链接" style="background:#fff;color:var(--ink2);border-color:var(--line2);cursor:pointer"><span id="cloudDot" style="width:7px;height:7px;border-radius:50%;background:#D9A441;display:inline-block"></span><span class="nowrap" id="cloudSyncText">连接共享库…</span></button>
+      <div class="points-pill" style="background:var(--green-soft);color:var(--green);border-color:#CFE8D8;cursor:default" title="本站所有资料永久免费公开，无积分解锁"><span>✿</span><span class="nowrap">全站免费</span></div>
+      <style>@media (max-width:1120px){#cloudSyncBadge{display:none!important}}</style>
+      <div class="notif-wrap">
+        <button class="icon-btn" data-act="toggleNotif" id="notifBtn" aria-label="消息通知"></button>
+        <div class="notif-panel hide" id="notifPanel"></div>
+      </div>
+      <button class="btn btn-red" data-act="openUpload" id="uploadTopBtn"><span id="uploadIcon"></span><span class="btn-upload-label">分享链接</span></button>
+      <button class="avatar-btn" data-act="go" data-route="profile" title="个人中心" style="margin-left:2px"><span class="avatar" id="userAvatarBtn" style="background:#9B1C2E">客</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer class="site-footer">
+  <div class="container foot-in">
+    <div style="display:flex;align-items:center;gap:12px">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BmGYbUJcRoP1zcx6k2xch8Sjnse" alt="校徽" style="width:32px;height:32px;object-fit:contain;border-radius:6px">
+      <div><b style="color:var(--ink);font-family:var(--serif)">明珠知库 · 华政同学笔记共享计划</b><div>从同学中来，到同学中去 · 学生共建公益平台 · 链接云端实时共享</div></div>
+    </div>
+    <div class="foot-links">
+      <button data-act="showRules">社区公约</button>
+      <button data-act="openVerify">校园认证</button>
+      <button data-act="openFreePledge">免费承诺</button>
+      <button data-act="exportData">导出我的数据</button>
+      <button data-act="resetDemo">重置演示数据</button>
+    </div>
+  </div>
+</footer>
+
+<nav class="mobile-tabbar" id="mobileTabbar"></nav>
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+/* ==================== 图标库 ==================== */
+const ICONS={
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  upload:'<path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  bookmark:'<path d="M6 4h12v17l-6-4-6 4V4z"/>',
+  heart:'<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/>',
+  star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2l-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z"/>',
+  download:'<path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  message:'<path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/>',
+  check:'<path d="m5 13 4 4L19 7"/>',
+  checkCircle:'<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 5-5"/>',
+  shield:'<path d="M12 3 4.5 6v5.5c0 5 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.5 7.5-9.5V6L12 3z"/><path d="m9 12 2 2 4-4"/>',
+  fire:'<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5.5.2 1.5 1 2 1.5 2 0-2.5-.5-4.5 1-6.5z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  file:'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5z"/><path d="M14 3v5h5M8 13h8M8 17h5"/>',
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M17.5 14.5a6.5 6.5 0 0 1 4 5.5"/>',
+  award:'<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7"/>',
+  coins:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M15.5 9.5c-.8-1-2-1.5-3.5-1.5-2 0-3 1-3 2.2 0 3.3 6.5 1.6 6.5 4.6 0 1.3-1.2 2.2-3.2 2.2-1.6 0-2.9-.6-3.7-1.6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  chevronLeft:'<path d="m15 18-6-6 6-6"/>',
+  chevronRight:'<path d="m9 18 6-6-6-6"/>',
+  chevronDown:'<path d="m6 9 6 6 6-6"/>',
+  arrowRight:'<path d="M4 12h16m0 0-6-6m6 6-6 6"/>',
+  filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',
+  grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+  list:'<path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/>',
+  flag:'<path d="M5 21V4c5-3 9 3 14 0v10c-5 3-9-3-14 0"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5z"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
+  book:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5v-17z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>',
+  sparkles:'<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/>',
+  trophy:'<path d="M8 4h8v6a4 4 0 0 1-8 0V4z"/><path d="M8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 14v4M8 21h8M9 18h6"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8z"/>',
+  home:'<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10M10 20v-6h4v6"/>',
+  gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8c-3 0-5-1.5-5-3.5S10 2 12 8zm0 0c3 0 5-1.5 5-3.5S14 2 12 8z"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  send:'<path d="m22 2-7 20-4-9-9-4 20-7z"/>',
+  refresh:'<path d="M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  alert:'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+  crown:'<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/>',
+  hash:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+  trend:'<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  graduation:'<path d="m2 9 10-5 10 5-10 5L2 9z"/><path d="M6 11.5V16c0 2 2.7 3.5 6 3.5s6-1.5 6-3.5v-4.5M22 9v6"/>'
+};
+function I(name,cls=''){return '<svg class="ic '+cls+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ (ICONS[name]||ICONS.file) +'</svg>'}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const AV_COLORS=['#9B1C2E','#2D5F8B','#2B7A57','#8A5A24','#5B4B8A','#A34A28','#36566E','#7B2D57'];
+const avColor=name=>AV_COLORS[(String(name).split('').reduce((a,c)=>a+c.charCodeAt(0),0))%AV_COLORS.length];
+const fmtNum=n=>n>=10000?(n/10000).toFixed(1)+'w':n>=1000?(n/1000).toFixed(1)+'k':String(n);
+const nowText=()=>{const d=new Date();return `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const todayKey=()=>new Date().toISOString().slice(0,10);
+
+/* ==================== 分类与课程基础数据 ==================== */
+const CATEGORIES=[
+  {key:'民法商法',seal:'民',desc:'民法·商法·经济法'},
+  {key:'刑事法学',seal:'刑',desc:'刑法总论·分论'},
+  {key:'公法理论',seal:'宪',desc:'宪法·法理·行政'},
+  {key:'程序法学',seal:'诉',desc:'民诉·刑诉·证据'},
+  {key:'国际与知产',seal:'国',desc:'三国法·知识产权'},
+  {key:'通识必修',seal:'通',desc:'马原·史纲·高数'},
+  {key:'外语与英语',seal:'英',desc:'四六级·法律英语'},
+  {key:'法考与升学',seal:'考',desc:'法考·考研·保研'}
+];
+const COLLEGES=['法律学院','经济法学院','刑事法学院','国际法学院','知识产权学院','国际金融法律学院','商学院','政府管理学院','传播学院','外语学院','社会发展学院','马克思主义学院'];
+const TYPES=['课堂笔记','期末重点','思维导图','真题回忆','法条汇编','习题解析','词汇资料'];
+const GRADES=['大一','大二','大三','大四','研究生'];
+const COURSE_LIST=['民法总论','合同法','物权法','侵权责任法','刑法总论','刑法分论','宪法学','法理学','中国法制史','民事诉讼法','刑事诉讼法','行政法与行政诉讼法','商法学','经济法','知识产权法','国际公法','国际私法','国际经济法','法律职业资格考试','法学考研','大学英语','法律英语','马克思主义基本原理','中国近现代史纲要','高等数学','学术写作与规范'];
+const COURSE_CAT={'民法总论':'民法商法','合同法':'民法商法','物权法':'民法商法','侵权责任法':'民法商法','商法学':'民法商法','经济法':'民法商法','刑法总论':'刑事法学','刑法分论':'刑事法学','宪法学':'公法理论','法理学':'公法理论','中国法制史':'公法理论','行政法与行政诉讼法':'公法理论','学术写作与规范':'通识必修','民事诉讼法':'程序法学','刑事诉讼法':'程序法学','知识产权法':'国际与知产','国际公法':'国际与知产','国际私法':'国际与知产','国际经济法':'国际与知产','法律职业资格考试':'法考与升学','法学考研':'法考与升学','大学英语':'外语与英语','法律英语':'外语与英语','马克思主义基本原理':'通识必修','中国近现代史纲要':'通识必修','高等数学':'通识必修'};
+
+const DETAIL_CONTENT={
+  '民法总论':[
+    {h:'民事法律关系与意思自治',p:'民事法律关系是由民法调整、以民事权利义务为内容的社会关系。分析案例时建议先按“主体—客体—内容—变动原因”四步走，先判断关系性质，再寻找请求权基础。',list:['三要素辨析：主体（自然人/法人/非法人组织）、客体（物/行为/智力成果/人身利益）、内容（权利与义务）','法律事实区分：事件（与人的意志无关）与行为（含法律行为、准法律行为、事实行为）','请求权基础思维：先看合同请求权，再看缔约过失、无因管理、不当得利与侵权请求权'],tip:'期末简答题高频：简述民事权利的分类（支配权、请求权、形成权、抗辩权），务必搭配对应例子。'},
+    {h:'自然人的民事权利能力与行为能力',p:'权利能力始于出生、终于死亡，一律平等；行为能力则取决于年龄与精神状态，决定能否独立实施法律行为。',list:['完全民事行为能力：18 周岁以上；16 周岁以上以自己劳动收入为主要生活来源的视为完全','限制民事行为能力：8 周岁以上未成年人，可独立实施纯获利益或与其年龄智力相适应的行为','无民事行为能力：不满 8 周岁或不能辨认自己行为的成年人，实施行为原则上无效'],tip:'易混对比：限制行为能力人“效力待定”与无权代理人“效力待定”的追认主体不同，注意对比表格。'},
+    {h:'民事法律行为的效力体系',p:'效力判断是民法总论的核心大题模块。建议熟记“有效—无效—可撤销—效力待定”四分法及其法律后果。',list:['有效要件：行为人具有相应行为能力、意思表示真实、不违反法律行政法规强制性规定及公序良俗','无效事由：无行为能力人实施、虚假意思表示、恶意串通损害他人合法权益、违反强制性规定或公序良俗','可撤销事由：重大误解、欺诈、胁迫、显失公平；撤销权行使期限（90 日 / 1 年 / 最长 5 年）'],tip:'撤销前有效、撤销后自始没有法律约束力；无效与可撤销都产生返还财产、折价补偿与过错赔偿后果。'},
+    {h:'代理制度与诉讼时效',p:'代理的核心在于代理人以被代理人名义实施行为、法律后果归属于被代理人。无权代理与表见代理是案例分析常客。',list:['表见代理构成：无权代理 + 权利外观（如盖有公章的空白合同书）+ 相对人善意无过失','诉讼时效普通期间为 3 年，自权利人知道或应当知道权利受损及义务人之日起算','中止（最后 6 个月内不可抗力等客观障碍）与中断（请求、同意履行、起诉仲裁）的区别'],tip:'诉讼时效届满产生抗辩权而非实体权利消灭；法院不得主动适用诉讼时效。'}
+  ],
+  '刑法总论':[
