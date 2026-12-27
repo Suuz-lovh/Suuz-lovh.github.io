@@ -1,0 +1,176 @@
+  const w=ui.prefillWantedId?store.wanted.find(x=>x.id===ui.prefillWantedId):null;
+  const sel=(name,optsArr,cur)=>`<select class="sel" name="${name}">${optsArr.map(o=>`<option value="${esc(o)}" ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  openModalHTML(`
+    ${modalHeader(r?'编辑网盘链接信息':w?'分享网盘链接回应求助':'分享网盘链接 · 收录好笔记')}
+    <form id="uploadForm" style="display:flex;flex-direction:column;min-height:0;flex:1">
+      <div class="modal-body">
+        ${w?`<div class="notice-banner" style="margin-bottom:14px">正在为求助「${esc(w.title)}」分享链接，提交后将<b>自动回应对方</b>，为帮助你的同学收获一朵感谢小花吧。</div>`:''}
+        <div class="notice-banner" style="margin-bottom:16px"><b>纯公益免费分享</b>：无需上传文件到本站！把笔记传到<strong>你自己的百度 / 夸克等网盘</strong>生成分享链接粘贴到这里即可。平台负责展示目录与口碑评分，<b>所有收录链接永久免费公开领取</b>。</div>
+        <div class="form-grid">
+          <div class="form-item full">
+            <label>网盘分享链接 <span class="req">*</span></label>
+            <input class="inp" type="text" name="link" id="linkInput" required maxlength="500" value="${esc(preLink)}" placeholder="粘贴链接（https://...），或直接粘贴整段“链接+提取码”分享文案" autocomplete="off">
+            <div id="linkProviderBadge" style="font-size:12px;color:var(--muted)">支持 百度网盘 / 夸克网盘 / 阿里云盘 / 蓝奏云，粘贴后自动识别</div>
+          </div>
+          <div class="form-item"><label>提取码 <span class="muted" style="font-weight:400;font-size:11px">（含 ?pwd= 会自动填）</span></label><input class="inp" name="code" id="codeInput" maxlength="12" value="${esc(preCode)}" placeholder="4 位提取码，没有可留空"></div>
+          <div class="form-item full"><label>资料标题 <span class="req">*</span></label><input class="inp" name="title" id="uploadTitleInput" required maxlength="60" value="${esc(preTitle)}" placeholder="例如：民法总论手写笔记（附诉讼时效对比表）"></div>
+          <div class="form-item"><label>课程名称 <span class="req">*</span></label><input class="inp" name="course" list="courseOptionsList" required value="${esc(preCourse)}" placeholder="如：民法总论 / 大学英语"><datalist id="courseOptionsList">${COURSE_LIST.map(c=>`<option value="${c}">`).join('')}</datalist></div>
+          <div class="form-item"><label>资料类型 <span class="req">*</span></label>${sel('type',TYPES,preType)}</div>
+          <div class="form-item"><label>所属学院</label>${sel('college',COLLEGES,r?r.college:store.user.college)}</div>
+          <div class="form-item"><label>适用年级</label>${sel('grade',GRADES,r?r.grade:'大一')}</div>
+          <div class="form-item"><label>适用校区</label>${sel('campus',['松江校区','长宁校区','两校区通用'],r?r.campus:'松江校区')}</div>
+          <div class="form-item"><label>大概页数（选填）</label><input class="inp" type="number" name="pages" min="0" max="5000" value="${r&&r.pages?r.pages:''}" placeholder="方便同学判断厚度，可不填"></div>
+          <div class="form-item"><label>资料封面风格</label><select class="sel" name="coverSel" id="coverSel">${[['note','米白横线笔记纸'],['exam','暖红重点手账'],['map','青绿思维导图'],['law','深红法典金边'],['ppt','深蓝课件封面'],['eng','浅蓝英语卡片']].map(([k,l])=>`<option value="${k}" ${ui.uploadCover===k?'selected':''}>${l}</option>`).join('')}</select></div>
+          <div class="form-item full"><label>标签关键词（最多 5 个）</label><div style="display:flex;gap:8px;align-items:center"><input class="inp" name="tagInput" placeholder="输入标签后按回车，如：诉讼时效"><span class="muted nowrap" id="tagCount" style="font-size:11px">0/5</span></div><div id="tagChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div></div>
+          <div class="form-item full"><label>资料亮点与简介 <span class="req">*</span></label><textarea class="ta" name="desc" required maxlength="300" placeholder="告诉大家网盘文件夹里有什么：比如包含几份 PDF、有没有思维导图和往年题、适合期末前多久看…">${esc(preDesc)}</textarea></div>
+          <label class="chk form-item full" style="flex-direction:row"><input type="checkbox" name="agree" required checked><span>我确认该网盘链接可公开访问、<b>免费分享不设置收费提取条件</b>，内容为本人整理或已获授权分享，不含他人隐私、盗版售卖课程等违规内容，并同意遵守《社区公约》。</span></label>
+        </div>
+      </div>
+      <div class="modal-foot"><span class="muted" style="margin-right:auto;font-size:12px">${r?'修改后即时更新':'全站免费公开 · 文件存在你的网盘'}</span><button type="button" class="btn btn-outline" data-act="closeModal">取消</button><button type="submit" class="btn btn-red">${r?'保存修改':'免费分享并收录'}</button></div>
+    </form>`,'modal-lg');
+  renderTagChips();updateLinkProviderUI(false);
+}
+async function handleUploadSubmit(form){
+  if(form.dataset.busy==='1')return;
+  if(!isLoggedIn()){requireAuth(()=>openUploadModal(),'请先登录后再上传分享链接');return}
+  const fd=new FormData(form);
+  const rawLink=String(fd.get('link')||'').trim();
+  const title=String(fd.get('title')||'').trim(),course=String(fd.get('course')||'').trim(),desc=String(fd.get('desc')||'').trim();
+  const editId=ui.editResId,editing=editId?getRes(editId):null;
+  const urlMatch=rawLink.match(/https?:\/\/[^\s，。；、'"<>（）()]+/i);
+  const cleanLink=(urlMatch?urlMatch[0]:rawLink).replace(/[，。；、]+$/,'').replace(/\/$/,'');
+  const safeUrl=safeHttpUrl(cleanLink);
+  if(!safeUrl){toast('请填写有效的网盘分享链接（以 https:// 或 http:// 开头）','warn');return}
+  if(!title||!course||!desc){toast('请填写完整的标题、课程和资料简介','warn');return}
+  if(!editId||!(editing&&editing.demoLink&&!rawLink)){
+    const dup=store.resources.some(x=>x.id!==editId&&x.link&&normalizeUrl(x.link)===normalizeUrl(cleanLink));
+    if(dup){toast('这个网盘链接已经有同学分享过啦，直接去给它点赞或收藏吧','warn');return}
+  }
+  const p=detectProvider(cleanLink)||{key:'other',name:'外部链接',short:'网盘'};
+  const code=String(fd.get('code')||'').trim()||extractPwd(cleanLink)||extractShareCode(rawLink);
+  const typedTag=String(fd.get('tagInput')||'').trim();
+  if(typedTag&&!ui.uploadTags.includes(typedTag)&&ui.uploadTags.length<5)ui.uploadTags.push(typedTag.slice(0,12));
+  const tags=ui.uploadTags.length?ui.uploadTags.slice(0,5):[course,'期末复习'];
+  const type=String(fd.get('type')),college=String(fd.get('college')),grade=String(fd.get('grade')),campus=String(fd.get('campus'));
+  const pages=Math.max(0,parseInt(fd.get('pages'))||0),price=0,cover=document.getElementById('coverSel')?.value||ui.uploadCover;
+  const wantedId=ui.prefillWantedId;
+  if(editId&&editing){
+    if(editing.isCloud){toast('云端条目如需更正，请删除后重新发布','warn');return}
+    const finalLink=(editing.demoLink&&!rawLink)?'':cleanLink;
+    Object.assign(editing,{title,course,category:COURSE_CAT[course]||editing.category||'民法商法',type,college,grade,campus,pages,price,cover,desc,tags,link:finalLink,code:finalLink?code.slice(0,12):code.slice(0,12),providerName:finalLink?p.name:editing.providerName,demoLink:!finalLink,size:'网盘分享',format:providerOf({link:finalLink,providerName:editing.providerName}).short});
+    saveStore();closeModal();render();toast('演示条目已在本机更新');openDetail(editId);
+    return;
+  }
+  const id=randId('u'),token=makeToken();
+  const r={id,title,course,category:COURSE_CAT[course]||'民法商法',college,type,grade,campus,price,pages,size:'网盘分享',format:p.short,cover,tags,desc,link:cleanLink,code:code.slice(0,12),providerName:p.name,demoLink:false,deadReports:0,
+    uploader:{uid:authState.user.id,name:store.user.name,college:store.user.college,grade:store.user.grade,verified:store.user.verified},
+    outline:tags.map(t=>t+' 重点整理').concat(['备考使用建议']),
+    sections:makeFallbackSections(course,title,tags,[tags[0],tags[1]||course,'综合复习']),
+    rating:5.0,ratingCount:0,likes:0,downloads:0,favs:0,createdDays:0,mine:false,featured:false};
+  form.dataset.busy='1';setFormBusy(form,true,'正在发布到共享库…');
+  try{
+    await sbFetch('mz_links',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id,url_norm:normalizeUrl(cleanLink),payload:r,owner_token:token,user_id:authState.user.id})});
+    store.ownerTokens[id]=token;
+    r.mine=true;r.isCloud=true;r.uploader.uid='me';
+    saveStore();
+    if(wantedId){
+      try{
+        await sbFetch('mz_replies',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:randId('rp'),wanted_id:wantedId,payload:{name:store.user.name,ownerUid:authState.user.id,text:'分享了网盘笔记《'+title+'》，链接与提取码已收录进资料库，点开即可免费领取，希望对你有帮助！',resId:id}})});
+      }catch(re){console.warn('auto reply failed',re)}
+    }
+    addNotice('链接收录成功','你免费分享的《'+title+'》已发布到云端共享库，所有同学都能看到啦！','share');saveStore();
+    await syncFromCloud({silent:true});
+    if(!getRes(id))store.resources.unshift(Object.assign({},r,{isCloud:true,mine:true,uploader:Object.assign({},r.uploader,{uid:'me'})}));
+    ui.detailId=null;closeModal();
+    if(wantedId){
+      ui.showReplies=ui.showReplies||[];if(!ui.showReplies.includes(wantedId))ui.showReplies.push(wantedId);
+      ui.wantedFilter='全部';go('wanted');
+      toast('链接已共享并自动回应求助，全站同学都能看到！');
+    }else{
+      render();openDetail(id);toast('已发布到云端共享库，所有同学都能免费领取啦！');
+    }
+  }catch(err){
+    console.error('upload failed',err);
+    form.dataset.busy='0';setFormBusy(form,false,'');
+    if(err&&(err.code==='23505'||err.status===409)){
+      await syncFromCloud({silent:true});
+      toast('这个网盘链接已经有同学分享过啦，已为你刷新最新目录','warn');
+    }else{
+      if(err&&(err.status===401||err.status===403)){requireAuth(()=>openUploadModal(),'登录状态已失效或权限不足，请重新登录后再分享');}
+      else toast('发布到共享库失败：'+(err&&err.message?err.message:'网络异常')+'，请稍后重试','warn');
+    }
+  }
+}
+
+/* ==================== 其他模态框 ==================== */
+function openConfirmModal(title,html,confirmLabel,act,extraAttr=''){
+  openModalHTML(`${modalHeader(title)}<div class="modal-body"><p style="margin:0;line-height:1.8;font-size:14px">${html}</p></div><div class="modal-foot"><button class="btn btn-outline" data-act="closeModal">再想想</button><button class="btn btn-red" data-act="${act}" ${extraAttr}>${confirmLabel}</button></div>`);
+}
+function openWantedFormModal(prefill=''){
+  openModalHTML(`${modalHeader('发布求资料 · 让同学帮你找')}
+    <form id="wantedForm" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="modal-body">
+        <div class="notice-banner" style="margin-bottom:14px"><b>纯公益互助，完全免费</b>：不需要支付任何积分或费用。把需求写具体，手里有资料的同学会直接把网盘分享链接回应给你。</div>
+        <div class="form-grid">
+          <div class="form-item full"><label>求助标题 <span class="req">*</span></label><input class="inp" name="title" required maxlength="60" value="${esc(prefill?'求一份《'+prefill+'》相关的期末复习资料与重点笔记':'')}" placeholder="一句话说清你需要什么，例如：求国际私法法律适用思维导图"></div>
+          <div class="form-item"><label>课程名称 <span class="req">*</span></label><input class="inp" name="course" list="wantedCourseList" required value="${esc(prefill&&COURSE_LIST.includes(prefill)?prefill:'')}" placeholder="如：国际私法"><datalist id="wantedCourseList">${COURSE_LIST.map(c=>`<option value="${c}">`).join('')}</datalist></div>
+          <div class="form-item"><label>期望资料形态</label><select class="sel" name="type">${['思维导图','期末重点','真题回忆','课堂笔记','法条汇编','习题解析','词汇资料'].map(t=>`<option>${t}</option>`).join('')}</select></div>
+          <div class="form-item"><label>紧急程度</label><select class="sel" name="urgent"><option>3 天后考试</option><option>一周内</option><option selected>期末前</option><option>普通求助</option><option>长期有效</option></select></div>
+          <div class="form-item"><label>互助方式</label><div class="inp" style="background:var(--paper);color:var(--green);font-weight:600;display:flex;align-items:center">免费网盘链接分享 · 公益帮忙</div></div>
+          <div class="form-item full"><label>具体需求说明 <span class="req">*</span></label><textarea class="ta" name="detail" required maxlength="300" placeholder="写清楚需要的章节、希望包含的表格或题型、教材版本等细节…"></textarea></div>
+        </div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn btn-outline" data-act="closeModal">取消</button><button type="submit" class="btn btn-red">免费发布求助</button></div>
+    </form>`,'modal-lg');
+}
+function openRespondModal(id){
+  const w=store.wanted.find(x=>x.id===id);if(!w)return;
+  const myRes=store.resources.filter(r=>r.uploader.uid==='me');
+  openModalHTML(`${modalHeader('回应同学求助')}
+    <form id="respondForm" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <input type="hidden" name="wid" value="${w.id}">
+      <div class="modal-body">
+        <div class="notice-banner" style="margin-bottom:14px;background:var(--paper);color:var(--ink2)"><b>求助人：${esc(w.publisher.name)}（${esc(w.publisher.college)}）</b><br>${esc(w.title)}</div>
+        <div class="form-item" style="margin-bottom:14px"><label>附带我的已收录链接（可选）</label><select class="sel" name="resId"><option value="">不附带资料，仅回复文字线索</option>${myRes.map(r=>`<option value="${r.id}">${esc(r.title)}</option>`).join('')}</select></div>
+        <div class="form-item"><label>回应内容 <span class="req">*</span></label><textarea class="ta" name="text" required placeholder="可以直接写下网盘链接与提取码，或者告诉对方在哪里能找到、分享你的复习建议…"></textarea></div>
+        ${myRes.length===0?`<div style="margin-top:12px;font-size:12.5px;color:var(--muted)">还没有收录过链接？<a class="red" style="font-weight:600;cursor:pointer" data-act="respondUpload" data-id="${w.id}" data-course="${esc(w.course)}" data-type="${esc(w.type)}">点此分享网盘链接回应 →</a></div>`:''}
+      </div>
+      <div class="modal-foot"><span class="muted" style="margin-right:auto;font-size:12px">纯公益帮忙，感谢同学送你的小花 🌸</span><button type="submit" class="btn btn-red">发送回应</button></div>
+    </form>`);
+}
+function openReportModal(id){
+  const r=getRes(id);if(!r)return;
+  openModalHTML(`${modalHeader('纠错与举报')}<form id="reportForm"><input type="hidden" name="rid" value="${r.id}"><div class="modal-body">
+    <p class="muted" style="margin-top:0;font-size:13px">针对资料：《${esc(r.title)}》</p>
+    <div class="form-item" style="margin-bottom:12px"><label>反馈类型</label><select class="sel" name="reason"><option>内容有错漏，需要补充勘误</option><option>疑似搬运他人笔记未授权</option><option>包含个人隐私或敏感信息</option><option>宣传售卖付费课程等违规内容</option></select></div>
+    <div class="form-item"><label>具体说明</label><textarea class="ta" name="detail" placeholder="请指出具体页码或问题位置，方便同学修改与管理员核实"></textarea></div>
+  </div><div class="modal-foot"><button type="button" class="btn btn-outline" data-act="closeModal">取消</button><button type="submit" class="btn btn-red">提交反馈</button></div></form>`);
+}
+function openFreePledgeModal(){
+  openModalHTML(`${modalHeader('明珠知库 · 全站永久免费承诺')}<div class="modal-body">
+    <div style="background:linear-gradient(120deg,#1F6B43,#2E8B5B);color:#fff;border-radius:14px;padding:20px;margin-bottom:16px">
+      <div style="opacity:.88;font-size:12.5px">明珠知库 · 华政同学公益笔记共享计划</div>
+      <b class="serif" style="font-size:26px;display:block;margin-top:4px">不设积分，不设付费，链接直接领</b>
+    </div>
+    ${[['1. 领链接零门槛','站内收录的所有网盘分享链接全部免费公开。任何人都可以直接查看链接与提取码、一键复制跳转网盘，不需要签到攒分，也不需要付费兑换。'],['2. 分享不设奖励交易','分享链接不赚“可消费的积分”，只收获同学真实的点赞、评分、感谢小花，以及在「明珠点灯人」热心榜上的荣誉。'],['3. 激励的是善意本身','帮助别人找到资料的感谢方式是送一朵免费的🌸小花，或写下一句真诚的感谢；互助广场同样不收任何虚拟货币。'],['4. 版权与维护','我们只做公益链接索引。若你是原作者不希望被收录，或链接失效，欢迎通过“举报 / 链接失效反馈”联系我们处理。']].map(([h,p])=>`<div style="margin-bottom:14px"><b style="font-size:14px;color:var(--red)">${h}</b><p style="margin:4px 0 0;color:var(--ink2);font-size:13px;line-height:1.7">${p}</p></div>`).join('')}
+  </div><div class="modal-foot"><button class="btn btn-outline" data-act="closeModal">关闭</button><button class="btn btn-red" data-act="openUploadFromModal">免费分享一份笔记</button></div>`);
+}
+function openVerifyModal(){
+  openModalHTML(`${modalHeader('华政校园身份认证')}<form id="verifyForm"><div class="modal-body">
+    <div class="notice-banner" style="margin-bottom:16px">平台仅面向华东政法大学在校学生开放上传与完整社区功能。支持 <b>@stu.ecupl.edu.cn</b>、<b>@ecupl.edu.cn</b> 后缀校园邮箱验证。</div>
+    <div class="form-grid">
+      <div class="form-item full"><label>校园邮箱 <span class="req">*</span></label><input class="inp" name="email" required value="${esc(store.user.email)}" placeholder="学号@stu.ecupl.edu.cn"></div>
+      <div class="form-item full"><label>邮箱验证码 <span class="req">*</span></label><div style="display:flex;gap:8px"><input class="inp" name="code" required placeholder="6 位验证码" id="verifyCodeInput"><button type="button" class="btn btn-outline nowrap" data-act="sendCode">获取验证码</button></div></div>
+    </div>
+  </div><div class="modal-foot"><button type="button" class="btn btn-outline" data-act="closeModal">取消</button><button type="submit" class="btn btn-red">完成认证</button></div></form>`);
+}
+function openProfileEditModal(){
+  const u=store.user;
+  openModalHTML(`${modalHeader('编辑个人资料')}<form id="profileEditForm"><div class="modal-body">
+    <div class="form-grid">
+      <div class="form-item"><label>昵称</label><input class="inp" name="name" required maxlength="12" value="${esc(u.name)}"></div>
+      <div class="form-item"><label>年级</label><select class="sel" name="grade">${['大一','大二','大三','大四','研究生'].map(g=>`<option ${g===u.grade?'selected':''}>${g}</option>`).join('')}</select></div>
+      <div class="form-item"><label>学院</label><select class="sel" name="college">${COLLEGES.map(c=>`<option ${c===u.college?'selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="form-item"><label>常用校区</label><select class="sel" name="campus">${['松江校区','长宁校区','两校区通用'].map(c=>`<option ${c===u.campus?'selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="form-item full"><label>个性签名</label><input class="inp" name="signature" maxlength="60" value="${esc(u.signature)}"></div>
+    </div>
