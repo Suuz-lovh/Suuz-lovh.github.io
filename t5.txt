@@ -1,181 +1,270 @@
-
-/* ==================== 分享 / 上传网盘链接 ==================== */
-function openUploadModal(prefill={}){
-  if(!requireAuth(()=>openUploadModal(prefill)))return;
-  ui.uploadTags=prefill.tags?prefill.tags.slice():[];
-  ui.uploadCover=prefill.cover||'note';
-  ui.prefillWantedId=prefill.wantedId||null;
-  const courseOpts=['','民法总论','刑法总论','刑法分论','法理学','宪法学','中国法制史','民事诉讼法','刑事诉讼法','商法学','经济法','知识产权法','国际公法','国际私法','国际经济法','行政法与行政诉讼法','法律职业资格考试','法学考研','大学英语','法律英语','马克思主义基本原理','中国近现代史纲要','高等数学','学术写作与规范'];
-  openModalHTML(`
-    ${modalHeader(ui.prefillWantedId?'分享网盘链接 · 回应同学求助':'分享网盘链接 · 公益共建')}
-    <form id="uploadForm" style="display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden">
-      <div class="modal-body">
-        <div class="notice-banner" style="background:var(--green-soft);color:var(--green);margin-bottom:16px;line-height:1.65">
-          <b>纯公益分享，全站永久免费：</b>文件继续保存在你自己的百度 / 夸克等网盘里，这里只收录链接与提取码。请确认分享链接已设为“任何人可查看”，不要设置过期时间。
-        </div>
-        <div class="form-grid">
-          <div class="form-item full"><label>网盘分享链接 <span class="req">*</span></label>
-            <textarea class="ta" name="link" id="upLink" rows="2" required placeholder="粘贴百度网盘、夸克网盘、阿里云盘或蓝奏云链接，也支持直接粘贴带提取码的整段分享口令"></textarea>
-            <div class="field-tip" id="upLinkDetect">支持识别链接类型，自动提取链接里的 pwd 提取码</div>
-          </div>
-          <div class="form-item full"><label>提取码（如链接里没带 pwd 参数请填写）</label>
-            <div style="display:flex;gap:8px;align-items:center"><input class="inp" name="code" id="upCode" maxlength="10" placeholder="例如：a8k2（夸克/阿里等无需提取码可留空）" style="flex:1"><button type="button" class="btn btn-outline btn-sm" data-act="clearUpCode">清空</button></div>
-          </div>
-          <div class="form-item full"><label>资料标题 <span class="req">*</span></label><input class="inp" name="title" required maxlength="60" value="${esc(prefill.title||ui.prefillTitle||'')}" placeholder="例：民法总论手写精编笔记｜附思维导图"></div>
-          <div class="form-item"><label>所属课程 <span class="req">*</span></label>
-            <input class="inp" name="course" id="upCourse" list="courseDatalist" required value="${esc(prefill.course||ui.prefillCourse||'')}" placeholder="输入或选择课程，如：民法总论">
-            <datalist id="courseDatalist">${courseOpts.filter(Boolean).map(c=>`<option value="${c}">`).join('')}</datalist>
-          </div>
-          <div class="form-item"><label>资料类型</label><select class="sel" name="type" id="upType">${TYPES.map(t=>`<option value="${t}" ${prefill.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
-          <div class="form-item"><label>所属学院</label><select class="sel" name="college">${COLLEGES.map(c=>`<option value="${c}" ${store.user.college===c?'selected':''}>${c}</option>`).join('')}</select></div>
-          <div class="form-item"><label>适用年级</label><select class="sel" name="grade">${['通用','大一','大二','大三','大四','研究生'].map(g=>`<option value="${g}">${g}</option>`).join('')}</select></div>
-          <div class="form-item"><label>资料页数（大约）</label><input class="inp" type="number" name="pages" min="0" max="2000" placeholder="如：45"></div>
-          <div class="form-item"><label>标签（用空格或逗号分隔）</label><input class="inp" name="tagsStr" id="upTagsStr" placeholder="如：思维导图 期末重点 易错点"></div>
-          <div class="form-item full"><label>一句话介绍（写给后来领取的同学）</label><textarea class="ta" name="desc" rows="2" maxlength="200" placeholder="例：结合了王泽鉴老师和课堂 PPT 整理，重点法条用红笔标出，期末前突击很够用。"></textarea></div>
-        </div>
-      </div>
-      <div class="modal-foot">
-        <button type="button" class="btn btn-ghost" data-act="closeModal">取消</button>
-        <button type="submit" class="btn btn-red">免费发布到资料库</button>
-      </div>
-    </form>`);
-  const linkInput=document.getElementById('upLink');
-  linkInput.addEventListener('input',()=>{
-    const raw=linkInput.value.trim();
-    const urlM=raw.match(/https?:\/\/[^\s，。；"'<>]+/i);
-    const url=urlM?urlM[0]:'';
-    const d=detectProvider(url);
-    const pwd=extractPwd(url)||extractShareCode(raw);
-    if(pwd){const codeEl=document.getElementById('upCode');if(codeEl&&!codeEl.value)codeEl.value=pwd}
-    const tip=document.getElementById('upLinkDetect');
-    if(tip){
-      if(d){tip.innerHTML=`已识别：<b style="color:${d.color}">${d.name}</b> · ${pwd?'已自动识别提取码 '+pwd:(d.needCode?'请检查是否需补充 4 位提取码':'该网盘通常无需提取码')}`;tip.style.color=d.color}
-      else{tip.textContent=raw?'暂未识别为标准网盘域名，请确认是可公开访问的 http(s) 分享链接':'支持识别链接类型，自动提取链接里的 pwd 提取码';tip.style.color=''}
+    const r=Object.assign({},p,{id:row.id,isCloud:true,mine:isMine,createdDays:days,price:0,demoLink:false});
+    r.pinned=!!row.pinned;
+    r.uploader=Object.assign({name:'热心同学',college:'华政同学',grade:'通用',verified:false},p.uploader||{},{uid:isMine?'me':(p.uploader&&p.uploader.uid)||'u'});
+    if(!r.uploader.name)r.uploader.name='热心同学';if(!r.uploader.college)r.uploader.college='华政同学';
+    r.likes=(p.likes||0)+(store.likes.includes(r.id)?1:0);
+    r.deadReports=(p.deadReports||0)+(cloud.counts['dead:'+r.id]||0);
+    r._baseRating=p.rating||5.0;r._baseRatingCount=p.ratingCount||0;
+    r.course=r.course||'课程笔记';r.title=r.title||'未命名资料';r.desc=r.desc||'';r.grade=r.grade||'通用';r.campus=r.campus||'松江校区';r.type=r.type||'课堂笔记';r.category=r.category||'民法商法';r.downloads=r.downloads||0;r.favs=r.favs||0;r.rating=r.rating||5.0;r.ratingCount=r.ratingCount||0;if(!r.pages)r.pages=0;
+    if(!Array.isArray(r.tags))r.tags=[r.course||'笔记'];
+    if(!Array.isArray(r.outline))r.outline=r.tags;
+    resMap.set(r.id,r);
+  });
+  const resources=Array.from(resMap.values()).filter(r=>r.isCloud||!r.link||!cloudNorms.has(normalizeUrl(r.link)));
+  resources.forEach(r=>{
+    const cc=cmtByRes[r.id]||[];
+    if(cc.length){
+      const sumStars=cc.reduce((s,c)=>s+(c.stars||5),0),cnt=(r._baseRatingCount||0)+cc.length;
+      r.ratingCount=cnt;r.rating=+(((r._baseRating||5)*(r._baseRatingCount||0)+sumStars)/cnt).toFixed(1);
     }
-    const titleEl=document.querySelector('#uploadForm input[name="title"]');
+  });
+  store.resources=resources;
+
+  const repsByW={};
+  cloud.replies.slice().sort((a,b)=>Date.parse(a.created_at||0)-Date.parse(b.created_at||0)).forEach(row=>{
+    const p=row.payload||{};
+    const rp={id:row.id,name:p.name||'热心同学',uid:p.ownerUid||'',text:p.text||'',time:timeAgoText(row.created_at),resId:p.resId||null,flowers:(cloud.counts['flower:'+row.id]||0),isCloud:true};
+    (repsByW[row.wanted_id]=repsByW[row.wanted_id]||[]).push(rp);
+  });
+  const solvedLocal=store.solvedWanted||[];
+  const cloudWantedList=[];
+  cloud.wanted.forEach(row=>{
+    const p=Object.assign({},row.payload||{});
+    const isMine=!!ownerTokens[row.id]||(isLoggedIn()&&!!row.user_id&&row.user_id===authState.user.id);
+    const w=Object.assign({},p,{id:row.id,isCloud:true});
+    w.publisher=Object.assign({name:'热心同学',college:'华政同学',grade:'通用'},p.publisher||{},{uid:isMine?'me':(p.publisher&&p.publisher.uid)||'u'});
+    w.support=(p.support||0)+(cloud.counts['support:'+w.id]||0);
+    w.replies=(repsByW[w.id]||[]).slice();
+    w.status=solvedLocal.includes(w.id)?'已解决':(p.status||'求助中');
+    if(w.status==='已解决'&&!w._flowerBonusDone){}
+    cloudWantedList.push(w);
+  });
+  const baseWantedList=[];
+  baseSnapshot.wanted.forEach(bw=>{
+    if(hiddenW.includes(bw.id))return;
+    const w=JSON.parse(JSON.stringify(bw));
+    w.support=(bw.support||0)+(cloud.counts['support:'+w.id]||0);
+    const cr=repsByW[w.id]||[];
+    w.replies=(w.replies||[]).map(rp=>Object.assign({},rp,{flowers:(rp.flowers||0)+(cloud.counts['flower:'+(rp.id||w.id)]||0)})).concat(cr);
+    if(solvedLocal.includes(w.id))w.status='已解决';
+    baseWantedList.push(w);
+  });
+  store.wanted=cloudWantedList.concat(baseWantedList);
+}
+function renderCloudBadge(){
+  const dot=document.getElementById('cloudDot'),txt=document.getElementById('cloudSyncText');
+  if(dot&&txt){
+    dot.style.background=cloud.online?'#2E8B57':(cloud.syncing?'#D9A441':'#C04848');
+    txt.textContent=cloud.online?'共享已连接':(cloud.syncing?'同步中…':'离线·点击重连');
+  }
+  const inl=document.getElementById('libCloudInline');
+  if(inl)inl.textContent=cloud.online?('☁️ 共享库已连接 · 全站同学可见 · 云端分享 '+cloud.links.length+' 条'):(cloud.syncing?'☁️ 正在连接共享库…':'☁️ 共享库连接中（当前显示基础目录）');
+}
+async function syncFromCloud(opts={}){
+  if(cloud.syncing)return false;
+  cloud.syncing=true;renderCloudBadge();
+  try{
+    const [links,wanted,replies,comments,summary]=await Promise.all([
+      sbFetch('mz_links?select=id,url_norm,payload,user_id,created_at,pinned&order=created_at.desc'),
+      sbFetch('mz_wanted?select=id,payload,user_id,created_at&order=created_at.desc'),
+      sbFetch('mz_replies?select=id,wanted_id,payload,created_at&order=created_at.asc'),
+      sbFetch('mz_comments?select=id,res_id,payload,created_at&order=created_at.asc'),
+      sbRpc('mz_signal_summary',{p_actor:getClientId()})
+    ]);
+    cloud.links=Array.isArray(links)?links:[];
+    cloud.wanted=Array.isArray(wanted)?wanted:[];
+    cloud.replies=Array.isArray(replies)?replies:[];
+    cloud.comments=Array.isArray(comments)?comments:[];
+    cloud.counts=(summary&&summary.counts)||{};
+    cloud.mineSet=new Set((summary&&summary.mine)||[]);
+    const sig=JSON.stringify([cloud.links,cloud.wanted,cloud.replies,cloud.comments,cloud.counts]);
+    const changed=sig!==cloud._sig;
+    cloud._sig=sig;cloud.online=true;cloud.lastSync=Date.now();cloud.syncing=false;
+    applyCloudMerge();renderCloudBadge();
+    if(opts.autoRender&&changed){
+      const modalOpen=!!document.getElementById('modalRoot').innerHTML;
+      const typing=/INPUT|TEXTAREA|SELECT/.test((document.activeElement&&document.activeElement.tagName)||'');
+      if(!modalOpen&&!typing){const y=window.scrollY||0;render();window.scrollTo(0,y)}
+      else if(ui.detailId&&!typing){
+        const ds=document.querySelector('.detail-scroll'),top=ds?ds.scrollTop:0;
+        const ta=document.querySelector('#commentForm textarea'),taVal=ta?ta.value:null;
+        renderDetailModal();
+        const ns=document.querySelector('.detail-scroll');if(ns)ns.scrollTop=top;
+        const nta=document.querySelector('#commentForm textarea');if(nta&&taVal!==null)nta.value=taVal;
+      }
+    }
+    return true;
+  }catch(e){
+    console.warn('cloud sync failed',e);
+    cloud.online=false;cloud.syncing=false;renderCloudBadge();
+    if(!opts.silent)toast('暂时连不上共享库，请检查网络后点右上角状态重试','warn');
+    return false;
+  }
+}
+async function sendSignal(target){
+  try{
+    await sbFetch('mz_signals',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:randId('sg_'),target,actor:getClientId()})});
+  }catch(e){if(e.code!=='23505'&&e.status!==409)console.warn('signal insert',e)}
+  cloud.mineSet.add(target);
+  try{
+    const s=await sbRpc('mz_signal_summary',{p_actor:getClientId()});
+    if(s&&s.counts){cloud.counts=s.counts;cloud.mineSet=new Set(s.mine||[])}
+  }catch(e){}
+  applyCloudMerge();renderCloudBadge();
+}
+function setFormBusy(form,busy,text){
+  const btn=form&&form.querySelector('button[type="submit"]');if(!btn)return;
+  if(!btn.dataset.origLabel)btn.dataset.origLabel=btn.textContent;
+  btn.disabled=busy;btn.style.opacity=busy?'.65':'';btn.textContent=busy?text:btn.dataset.origLabel;
+}
+async function deleteCloudOwn(table,id){
+  const token=((store.ownerTokens||{})[id])||'';
+  if(!token&&!isLoggedIn())return false;
+  const ok=await sbRpc('mz_delete_own',{p_table:table,p_id:id,p_token:token});
+  if(ok&&store.ownerTokens){delete store.ownerTokens[id];saveStore()}
+  return ok;
+}
+
+/* ==================== UI 状态与路由 ==================== */
+const ui={
+  route:'home',libView:'grid',libLimit:12,homeTab:'featured',boardPeriod:'week',profileTab:'uploads',
+  filters:{q:'',category:'全部',type:'全部',college:'全部',grade:'全部',sort:'default'},
+  detailId:null,detailTab:'intro',previewPage:0,previewZoom:1,previewFull:false,
+  uploadFiles:[],uploadTags:[],uploadCover:'note',editResId:null,prefillWantedId:null,prefillTitle:'',prefillCourse:'',prefillType:'',
+  commentRating:5,wantedFilter:'全部',boardTab:'board'
+};
+function parseHash(){
+  const raw=(location.hash||'').replace(/^#/,'')||'home';
+  const [path,qs]=raw.split('?');
+  const allowed=['home','library','wanted','board','profile'];
+  ui.route=allowed.includes(path)?path:'home';
+  return new URLSearchParams(qs||'');
+}
+function go(route,opts={}){
+  if(opts.category!==undefined){ui.filters.category=opts.category;ui.filters.q='';ui.libLimit=12}
+  if(opts.q!==undefined){ui.filters.q=opts.q;ui.libLimit=12}
+  if(opts.sort)ui.filters.sort=opts.sort;
+  if(opts.tab)ui.profileTab=opts.tab;
+  if(opts.wantedTab!==undefined)ui.wantedFilter=opts.wantedTab;
+  const target='#'+route;
+  if(location.hash===target)handleRoute();else location.hash=target;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function handleRoute(){
+  const params=parseHash();
+  ui.noticeOpen=false;
+  closeModal();
+  render();
+  const open=params.get('open');
+  if(open){const r=getRes(open);if(r)setTimeout(()=>openDetail(r.id),30)}
+}
+
+/* ==================== 通用小工具 ==================== */
+function getRes(id){return store.resources.find(r=>r.id===id)}
+function toast(msg,type='ok'){
+  const el=document.createElement('div');
+  el.className='toast '+type;
+  el.innerHTML=(type==='warn'?I('alert'):I('checkCircle'))+'<span>'+esc(msg)+'</span>';
+  document.getElementById('toastRoot').appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transition='.25s';setTimeout(()=>el.remove(),260)},2900);
+}
+function addNotice(title,text,type='bell'){
+  store.notices.unshift({id:'n'+Date.now(),title,text,time:'刚刚',read:false,type});
+  if(store.notices.length>30)store.notices.length=30;
+}
+function detectProvider(url){
+  const u=String(url||'').toLowerCase();
+  if(/pan\.baidu\.com|yun\.baidu\.com/.test(u))return {key:'baidu',name:'百度网盘',short:'百度',color:'#1E7BF2',bg:'#EBF3FE',needCode:true};
+  if(/pan\.quark\.cn/.test(u))return {key:'quark',name:'夸克网盘',short:'夸克',color:'#5B4BDA',bg:'#F0EEFF',needCode:false};
+  if(/aliyundrive\.com|alipan\.com/.test(u))return {key:'ali',name:'阿里云盘',short:'阿里',color:'#4B3FC4',bg:'#EFEEFF',needCode:false};
+  if(/lanzou[a-z0-9]*\.com/.test(u))return {key:'lanzou',name:'蓝奏云',short:'蓝奏',color:'#2B7A57',bg:'#EBF6F0',needCode:false};
+  if(/^https?:\/\/[^\s]+$/i.test(u))return {key:'other',name:'网盘/外部链接',short:'网盘',color:'#4B5563',bg:'#F3F4F6',needCode:false};
+  return null;
+}
+function providerOf(r){
+  if(r.link){const d=detectProvider(r.link);if(d)return d}
+  const name=r.providerName||'百度网盘';
+  return name.includes('夸克')?{key:'quark',name:'夸克网盘',short:'夸克',color:'#5B4BDA',bg:'#F0EEFF',needCode:false}:{key:'baidu',name,short:'百度',color:'#1E7BF2',bg:'#EBF3FE',needCode:true};
+}
+function safeHttpUrl(u){try{const x=new URL(String(u||'').trim());return (x.protocol==='https:'||x.protocol==='http:')?x.href:''}catch(e){return ''}}
+function extractPwd(url){const m=String(url||'').match(/[?&]pwd=([A-Za-z0-9]{4})(?:&|$)/i);return m?m[1]:''}
+function extractShareCode(text){const m=String(text||'').match(/提取码\s*[:：]?\s*([A-Za-z0-9]{4})\b/);return m?m[1]:''}
+function normalizeUrl(u){return String(u||'').trim().replace(/[?#].*$/,'').replace(/\/+'$/,'').toLowerCase()}
+function isUnlocked(){return true}
+function copyTextAsync(text){
+  return new Promise(resolve=>{
+    const done=()=>resolve(true);
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done))}
+    else fallbackCopy(text,done);
   });
 }
-async function submitUpload(form){
-  if(form.dataset.busy==='1')return;
-  if(!requireAuth(()=>toast('登录状态已恢复，请重新点击发布分享','warn')))return;
-  const fd=new FormData(form);
-  const raw=String(fd.get('link')||'').trim();
-  const urlM=raw.match(/https?:\/\/[^\s，。；"'<>]+/i);
-  const link=urlM?urlM[0]:raw;
-  const d=detectProvider(link);
-  if(!d){toast('请填写有效的网盘分享链接（以 http:// 或 https:// 开头）','warn');return}
-  const title=String(fd.get('title')||'').trim();
-  const course=String(fd.get('course')||'').trim();
-  if(!title||!course){toast('请填写资料标题和所属课程','warn');return}
-  const norm=normalizeUrl(link);
-  const dup=store.resources.find(r=>r.link&&normalizeUrl(r.link)===norm);
-  if(dup){toast('这个网盘链接已经在资料库里啦：《'+dup.title.slice(0,18)+'》','warn');return}
-  const code=String(fd.get('code')||'').trim()||extractPwd(link)||extractShareCode(raw);
-  const type=String(fd.get('type')||'课堂笔记');
-  const tagsStr=String(fd.get('tagsStr')||'').trim();
-  const tags=tagsStr?tagsStr.split(/[\s,，、]+/).filter(Boolean).slice(0,5):[course,'笔记分享'];
-  const pages=parseInt(fd.get('pages'))||0;
-  const college=String(fd.get('college')||store.user.college);
-  const grade=String(fd.get('grade')||'通用');
-  const desc=String(fd.get('desc')||'').trim()||`同学分享的《${course}》${type}，涵盖${tags.join('、')}，免费公开领取。`;
-  const cat=COURSE_CAT[course]||({'通识必修':'通识必修'}[course])||uiCategoryByText(title+course+type);
-  const localId=randId('ur');
-  const newRes={id:localId,title,course,category:cat,college,type,grade,campus:store.user.campus||'松江校区',price:0,pages,size:'网盘文件',format:'PDF',cover:coverStyleByType(type),tags,link,code,providerName:d.name,deadReports:0,uploader:{uid:'me',name:store.user.name,college:store.user.college,grade:store.user.grade||grade,verified:store.user.verified},desc,outline:[tags[0]||course+'核心框架',tags[1]||'重点难点解析','典型例题与易错点提示','期末冲刺背诵清单'],sections:makeFallbackSections(course,title,tags,[tags[0]||course+'核心框架',tags[1]||'重点难点解析','典型例题与易错点']),rating:5.0,ratingCount:0,likes:0,downloads:0,favs:0,createdDays:0,featured:false,urgent:false,mine:true,isCloud:false};
-  form.dataset.busy='1';setFormBusy(form,true,'正在发布到云端…');
-  try{
-    const tk=makeToken();
-    const payload={title,course,category:cat,college,type,grade,campus:newRes.campus,pages,tags,link,code,providerName:d.name,desc,outline:newRes.outline,sections:newRes.sections,uploader:{name:store.user.name,college:store.user.college,grade:store.user.grade,verified:store.user.verified},likes:0,favs:0,downloads:1,rating:5.0,ratingCount:0};
-    const rows=await sbFetch('mz_links',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({id:localId,url_norm:norm,payload,owner_token:tk,actor:getClientId()})});
-    const realId=rows&&rows[0]?rows[0].id:localId;
-    store.ownerTokens=store.ownerTokens||{};store.ownerTokens[realId]=tk;saveStore();
-    newRes.id=realId;newRes.isCloud=true;
-    closeModal();
-    toast('发布成功！全站同学现在都能看到你分享的链接啦');
-    await syncFromCloud({silent:true});
-    go('library');ui.filters.q='';ui.filters.category='全部';ui.libLimit=24;render();
-    setTimeout(()=>openDetail(realId),250);
-  }catch(e){
-    if(e.code==='23505')toast('这个链接刚刚已被其他同学收录，正在为你刷新列表','warn');
-    else toast('发布失败：'+(e.message||'网络异常，请稍后重试'),'warn');
-  }finally{form.dataset.busy='0';setFormBusy(form,false,'')}
+function fallbackCopy(text,cb){
+  try{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');ta.remove()}catch(e){}
+  cb();
 }
-function uiCategoryByText(s){
-  if(/刑/.test(s))return '刑事法学';
-  if(/民诉|刑诉|诉讼法|仲裁/.test(s))return '程序法学';
-  if(/宪法|法理|法制史|行政|习近平法治/.test(s))return '公法理论';
-  if(/国际|知产|知识产权/.test(s))return '国际与知产';
-  if(/英语|四六级|雅思|外语/.test(s))return '外语与英语';
-  if(/法考|考研|保研|考公/.test(s))return '法考与升学';
-  if(/民法|商法|合同|物权|经济法/.test(s))return '民法商法';
-  return '通识必修';
+function openExternal(url){const u=safeHttpUrl(url);if(!u)return;window.open(u,'_blank','noopener,noreferrer')}
+
+function priceBadge(){return `<span class="price-tag price-free">免费公开</span>`}
+function coverStyleByType(type){return ({'课堂笔记':'note','期末重点':'exam','思维导图':'map','法条汇编':'law','真题回忆':'exam','习题解析':'ppt','词汇资料':'eng'})[type]||'note'}
+function coverHTML(r){
+  const st=r.cover||coverStyleByType(r.type);
+  const isFav=store.favs.includes(r.id),p=providerOf(r);
+  let inner='';
+  if(st==='map'){
+    inner=`<div class="cov-body" style="padding-left:0"><div class="cov-label">${esc(r.course)} · MIND MAP</div><div style="display:flex;gap:6px;align-items:center;margin-top:12px;flex-wrap:wrap"><span class="tag tag-green" style="font-weight:700">${esc(r.tags[0]||r.course)}</span><span style="opacity:.4">→</span><span class="tag" style="background:#fff;color:#245E48">${esc(r.tags[1]||'核心框架')}</span></div><div style="font-size:11px;margin-top:9px;opacity:.7">分支框架 · 关键词串联 · 一页速览</div></div>`;
+  }else if(st==='eng'){
+    inner=`<div class="cov-body" style="padding-left:0"><div class="cov-label">${esc(r.course)} · ENGLISH</div><div style="font-family:Georgia,serif;font-size:23px;font-weight:700;margin-top:6px;font-style:italic">${r.course.includes('法律')?'Legal Terminology':'English Express'}</div><div style="font-size:11px;margin-top:4px;opacity:.75">高频词组 · 真题例句 · 双语对照</div></div>`;
+  }else{
+    inner=`<div class="cov-body"><div class="cov-label">${esc(r.course)} · ${esc(r.type)}</div><div class="cov-title">${esc(r.title.split('｜')[0])}</div></div>`;
+  }
+  return `<div class="cover cov-${st}">
+    <div class="cover-top"><span class="fmt-badge" style="color:${p.color}">${esc(p.name)}</span>
+      <button class="fav-btn ${isFav?'active':''}" data-act="fav" data-id="${r.id}" title="${isFav?'取消收藏':'收藏资料'}"><svg viewBox="0 0 24 24" fill="${isFav?'currentColor':'none'}" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M6 4h12v17l-6-4-6 4V4z"/></svg></button>
+    </div>${inner}
+    <div class="cov-watermark">${st==='law'?'法':st==='map'?'图':esc(r.course.slice(0,1))}</div>
+  </div>`;
 }
-function openFreePledgeModal(){
-  openModalHTML(`${modalHeader('明珠知库 · 全站免费承诺')}
-    <div class="modal-body">
-      <div style="text-align:center;padding:10px 0 18px"><div style="width:62px;height:62px;border-radius:50%;background:var(--red-soft);color:var(--red);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">${I('heart')}</div><h3 class="serif" style="font-size:21px;margin:0 0 8px">从同学中来，到同学中去</h3><p class="muted" style="margin:0;font-size:13px;line-height:1.7">明珠知库由华政同学自发共建，不是生意，也没有付费墙。</p></div>
-      <div class="rule-list">
-        <div class="rule-item"><b>01</b><span><b>全站链接永久免费公开</b>：不设积分门槛、不设会员解锁、不看广告换下载。</span></div>
-        <div class="rule-item"><b>02</b><span><b>尊重每一份原创整理</b>：分享他人笔记请征得原作者同意并注明来源，禁止商用转卖牟利。</span></div>
-        <div class="rule-item"><b>03</b><span><b>只收录链接，不存文件</b>：文件保存在分享者自己的网盘中，如失效可反馈或到互助广场求补链。</span></div>
-      </div>
-    </div>
-    <div class="modal-foot"><button class="btn btn-red" data-act="closeModal">我知道啦，一起守护公益共享</button></div>`);
-}
-function openRulesModal(){
-  openModalHTML(`${modalHeader('明珠知库社区公约')}
-    <div class="modal-body">
-      <div class="rule-list">
-        <div class="rule-item"><b>一</b><span><b>真实友善</b>：评论区鼓励指出错漏与补充页码，不人身攻击、不阴阳怪气。</span></div>
-        <div class="rule-item"><b>二</b><span><b>版权边界</b>：仅限同学个人学习交流，严禁将整本商业教材、盗版机构付费课程打包外传牟利；机构盗版课链接会被移除。</span></div>
-        <div class="rule-item"><b>三</b><span><b>隐私保护</b>：笔记里如含未公开的电话、身份证号等个人隐私，请先打码再分享链接。</span></div>
-        <div class="rule-item"><b>四</b><span><b>互助回馈</b>：领到资料后顺手点个“有用”或在互助广场回帮一位同学，让善意流动下去。</span></div>
-      </div>
-    </div>
-    <div class="modal-foot"><button class="btn btn-red" data-act="closeModal">遵守公约，文明共享</button></div>`);
-}
-function openVerifyModal(){
-  if(!requireAuth(()=>openVerifyModal()))return;
-  openModalHTML(`${modalHeader('华政校园邮箱认证')}
-    <form id="verifyForm">
-      <div class="modal-body">
-        <div class="notice-banner" style="margin-bottom:14px">使用学校邮箱 <b>@ecupl.edu.cn</b> 或 <b>@stu.ecupl.edu.cn</b> 认证后，你的头像旁会显示校园认证小盾牌，方便同学确认校友身份。</div>
-        <div class="form-item"><label>校园邮箱</label><input class="inp" type="email" name="schoolEmail" required value="${esc(store.user.email.endsWith('edu.cn')?store.user.email:'')}" placeholder="学号@stu.ecupl.edu.cn"></div>
-        <div class="form-item" style="margin-top:12px"><label>邮箱收到的 6 位验证码（演示环境点击发送即可看到）</label><div style="display:flex;gap:8px"><input class="inp" name="code" required placeholder="输入 6 位数字" maxlength="6" style="flex:1"><button type="button" class="btn btn-outline" data-act="sendVCode" style="flex:none">发送验证码</button></div></div>
-      </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-act="closeModal">取消</button><button type="submit" class="btn btn-red">完成认证</button></div>
-    </form>`);
-}
-function openProfileEditModal(){
-  if(!requireAuth(()=>openProfileEditModal()))return;
-  openModalHTML(`${modalHeader('编辑个人资料')}
-    <form id="profileEditForm">
-      <div class="modal-body">
-        <div class="form-grid">
-          <div class="form-item"><label>昵称</label><input class="inp" name="name" required maxlength="20" value="${esc(store.user.name)}"></div>
-          <div class="form-item"><label>年级</label><select class="sel" name="grade">${['大一','大二','大三','大四','研究生','青年教师'].map(g=>`<option ${store.user.grade===g?'selected':''}>${g}</option>`).join('')}</select></div>
-          <div class="form-item"><label>学院</label><select class="sel" name="college">${COLLEGES.map(c=>`<option ${store.user.college===c?'selected':''}>${c}</option>`).join('')}</select></div>
-          <div class="form-item"><label>校区</label><select class="sel" name="campus">${['松江校区','长宁校区'].map(c=>`<option ${store.user.campus===c?'selected':''}>${c}</option>`).join('')}</select></div>
-          <div class="form-item full"><label>个性签名</label><input class="inp" name="signature" maxlength="60" value="${esc(store.user.signature)}"></div>
+function resCardHTML(r){
+  const liked=store.likes.includes(r.id),p=providerOf(r),dead=(r.deadReports||0)>=3;
+  return `<article class="res-card" data-act="openRes" data-id="${r.id}">
+    ${coverHTML(r)}
+    <div class="res-body" style="padding-top:15px;position:relative">
+      <div class="res-tags"><span class="tag tag-red">${esc(r.course)}</span><span class="tag" style="background:${p.bg};color:${p.color}">${esc(p.short)}链接</span><span class="tag tag-green">免费公开</span>${r.pinned?'<span class="tag" style="background:#FDF3D7;color:#8A5A00;border:1px solid #EED591">📌 站长置顶</span>':''}${dead?'<span class="tag tag-amber">链接待核实</span>':r.mine?'<span class="tag tag-outline">我的分享</span>':''}</div>
+      <h3 class="res-title">${esc(r.title)}</h3>
+      <p class="res-desc">${esc(r.desc)}</p>
+      <div class="res-meta">${r.pages>0?`<span>${r.pages} 页</span>`:'<span>页数未填</span>'}<span>${r.code?'有提取码':'免提取码'}</span><span>${r.createdDays===0?'今天':r.createdDays+' 天前'}分享</span><span>${esc(r.grade)}适用</span></div>
+      <div class="res-foot">
+        <span class="avatar avatar-sm" style="background:${avColor(r.uploader.name)}">${esc(r.uploader.name.slice(0,1))}</span>
+        <span class="res-foot-name">${esc(r.uploader.name)}</span>
+        ${r.uploader.verified?'<span class="vbadge">'+I('shield')+'</span>':''}
+        <div class="res-stats">
+          <span title="评分">${I('star')} ${r.rating.toFixed(1)}</span>
+          <span title="点赞" style="${liked?'color:var(--red)':''}">${I('heart')} ${fmtNum(r.likes)}</span>
+          <span title="领取次数">${I('download')} ${fmtNum(r.downloads)}</span>
         </div>
       </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-act="closeModal">取消</button><button type="submit" class="btn btn-red">保存资料</button></div>
-    </form>`);
+    </div>
+  </article>`;
 }
-function openWantedFormModal(prefill=''){
-  if(!requireAuth(()=>openWantedFormModal(prefill)))return;
-  openModalHTML(`${modalHeader('发布求资料求助')}
-    <form id="wantedForm">
-      <div class="modal-body">
-        <div class="form-grid">
-          <div class="form-item full"><label>求助标题 <span class="req">*</span></label><input class="inp" name="title" required maxlength="60" value="${esc(prefill&&!ui.prefillWantedId?'求一份 '+prefill+' 相关资料':(ui.prefillTitle?'求一份 '+ui.prefillTitle+' 笔记':''))}" placeholder="一句话说清你想要什么资料"></div>
-          <div class="form-item"><label>所属课程</label><input class="inp" name="course" required value="${esc(ui.prefillCourse||(prefill&&COURSE_CAT[prefill]?prefill:''))}" placeholder="如：国际私法"></div>
-          <div class="form-item"><label>希望的资料形式</label><select class="sel" name="type">${TYPES.map(t=>`<option ${ui.prefillType===t?'selected':''}>${t}</option>`).join('')}</select></div>
-          <div class="form-item full"><label>紧急程度</label><div style="display:flex;gap:8px;flex-wrap:wrap">${['普通求助','3 天后考试','一周内','期末前'].map((u,i)=>`<label class="tag tag-click" style="padding:7px 12px;cursor:pointer;background:${i===1?'var(--red-soft)':'#F5F2EE'};color:${i===1?'var(--red)':'var(--ink2)'}"><input type="radio" name="urgent" value="${u}" ${i===1?'checked':''} style="margin-right:5px">${u}</label>`).join('')}</div></div>
-          <div class="form-item full"><label>具体需求描述</label><textarea class="ta" name="detail" rows="3" required placeholder="例如：希望是表格对比版，最好包含xxx章，这周五考试比较急～"></textarea></div>
-        </div>
-        <div class="notice-banner" style="margin-top:4px;background:var(--paper);color:var(--muted);font-size:12px">纯公益互助广场不设置任何积分悬赏，热心同学回应后你可以给他们送免费小花表示感谢 🌸</div>
-      </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-act="closeModal">取消</button><button type="submit" class="btn btn-red">发布求助</button></div>
-    </form>`);
-  ui.prefillCourse='';ui.prefillTitle='';ui.prefillType='';
+/* ==================== 顶栏与移动导航 ==================== */
+function renderChrome(){
+  document.querySelectorAll('#topNav .nav-link').forEach(b=>b.classList.toggle('active',b.dataset.route===ui.route));
+  document.getElementById('userAvatarBtn').textContent=store.user.name.slice(0,1);
+  const avWrap=document.getElementById('userAvatarBtn').parentElement;if(avWrap)avWrap.title=isLoggedIn()?(store.user.name+'（进入个人中心）'):'登录 / 注册';
+  const tb=document.getElementById('topAuthBtn');if(tb){tb.textContent=isLoggedIn()?('Hi，'+store.user.name.slice(0,6)):('登录 / 注册');tb.className=isLoggedIn()?'btn btn-ghost btn-sm':'btn btn-outline btn-sm';}
+  const unread=store.notices.filter(n=>!n.read).length;
+  document.getElementById('notifBtn').innerHTML=I('bell')+(unread?`<span class="dot-badge">${unread}</span>`:'');
+  const panel=document.getElementById('notifPanel');
+  if(ui.noticeOpen){
+    panel.classList.remove('hide');
+    panel.innerHTML=`<div class="notif-head"><span>消息通知</span><button class="btn btn-ghost btn-sm" data-act="readAllNotif">全部已读</button></div>
+      <div class="notif-list">${store.notices.length?store.notices.map(n=>`<div class="notif-item ${n.read?'':'unread'}" data-act="readNotif" data-id="${n.id}">
+        <div class="notif-ic">${I(n.type||'bell')}</div><div style="flex:1;min-width:0"><div class="notif-title">${esc(n.title)}</div><div class="notif-text">${esc(n.text)}</div><div class="muted" style="font-size:11px;margin-top:4px">${esc(n.time)}</div></div>
+        ${n.read?'':'<span style="width:7px;height:7px;background:var(--red);border-radius:50%;margin-top:6px;flex:none"></span>'}
+      </div>`).join(''):'<div style="padding:30px;text-align:center;color:var(--muted)">暂无消息通知</div>'}</div>`;
+  }else panel.classList.add('hide');
 }
+function renderMobileNav(){
+  const tab=(route,ic,label)=>`<button class="mtab ${ui.route===route?'active':''}" data-act="go" data-route="${route}">${I(ic)}<span>${label}</span></button>`;
+  document.getElementById('mobileTabbar').innerHTML=tab('home','home','首页')+tab('library','folder','资料库')+
+
