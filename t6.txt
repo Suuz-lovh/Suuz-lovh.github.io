@@ -1,0 +1,220 @@
+    `<button class="mtab" data-act="openUpload" aria-label="上传资料"><span class="mtab-plus">${I('plus')}</span><span style="margin-top:2px">分享</span></button>`+
+    tab('wanted','message','互助')+tab('profile','user','我的');
+}
+
+/* ==================== 首页 ==================== */
+function render(){
+  renderChrome();
+  const app=document.getElementById('app');
+  if(ui.route==='home')app.innerHTML=viewHome();
+  else if(ui.route==='library')app.innerHTML=viewLibrary();
+  else if(ui.route==='wanted')app.innerHTML=viewWanted();
+  else if(ui.route==='board')app.innerHTML=viewBoard();
+  else app.innerHTML=viewProfile();
+  renderMobileNav();
+  renderCloudBadge();
+}
+function viewHome(){
+  const totalDownloads=store.resources.reduce((s,r)=>s+r.downloads,0);
+  const hot=[...store.resources].sort((a,b)=>b.downloads-a.downloads).slice(0,3);
+  const sprints=store.resources.filter(r=>r.urgent).slice(0,4);
+  let list=ui.homeTab==='latest'?[...store.resources].sort((a,b)=>a.createdDays-b.createdDays):ui.homeTab==='exam'?store.resources.filter(r=>r.type==='期末重点'||r.type==='真题回忆'):[...store.resources].sort((a,b)=>b.rating-a.rating||b.favs-a.favs);
+  list=list.slice(0,6);
+  const leaders=leaderboardData('week').slice(0,5);
+  return `
+  <section class="hero">
+    <div class="container hero-in">
+      <div>
+        <div class="eyebrow">${I('shield')} 网盘链接收录 · 华政人自己的笔记目录</div>
+        <h1>把一学期的笔记，<br>留给<em>下一盏灯</em>。</h1>
+        <p class="hero-desc">把存在百度、夸克等网盘里的课堂笔记与期末重点链接收进这里。全站免费、不设积分门槛——按课搜索、看真实口碑，一键复制提取码直达网盘。</p>
+        <form class="hero-search" id="heroSearchForm">
+          ${I('search')}<input type="text" id="heroSearchInput" placeholder="搜索课程名、老师专题、资料标题，如：民法总论 / 刑法分论 / 四六级">
+          <button type="submit" class="btn btn-red btn-lg">搜资料</button>
+        </form>
+        <div class="hero-chips"><span>大家在搜：</span>
+          ${['民法总论','刑法分论','法理学','民事诉讼法','知识产权法','四六级'].map(q=>`<button type="button" data-act="quickSearch" data-q="${q}">${q}</button>`).join('')}
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-red btn-lg" data-act="go" data-route="library">进入资料库 ${I('arrowRight')}</button>
+          <button class="btn btn-outline btn-lg" data-act="openUpload">${I('share')} 分享网盘链接</button>
+        </div>
+        <div class="hero-stats">
+          <div class="hstat"><b>${(2840+store.resources.length).toLocaleString()}+</b><span>份同学共享资料</span></div>
+          <div class="hstat"><b>186</b><span>门华政本研课程</span></div>
+          <div class="hstat"><b>${fmtNum(totalDownloads+18600)}</b><span>次笔记链接被领取</span></div>
+          <div class="hstat"><b>4.86</b><span>同学平均好评分</span></div>
+        </div>
+      </div>
+      <div class="hero-board">
+        <div class="stamp">华政同学共建</div>
+        <div class="notice-board">
+          <div class="nb-top"><b>本周明珠楼热榜笔记</b><span style="font-size:11.5px;opacity:.85">实时领取热度</span></div>
+          <div class="nb-body">
+            ${hot.map((r,i)=>`<div class="nb-row" data-act="openRes" data-id="${r.id}">
+              <span class="rank-no r${i+1}">${i+1}</span>
+              <div style="min-width:0"><div class="nb-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.title)}</div><div class="nb-meta">${esc(r.course)} · ${esc(r.uploader.name)} · ${r.pages} 页</div></div>
+              <div class="nb-score">★ ${r.rating.toFixed(1)}<br><span style="color:var(--muted);font-weight:400">${fmtNum(r.downloads)} 领取</span></div>
+            </div>`).join('')}
+          </div>
+        </div>
+        <div class="checkin-card" style="border-color:#D8EBDF;background:linear-gradient(135deg,#F5FBF7,#fff)">
+          <div class="checkin-ic" style="background:var(--green-soft);color:var(--green)">${I('heart')}</div>
+          <div style="flex:1;min-width:0"><b style="font-size:13.5px">全站资料永久免费领</b><div class="muted" style="font-size:11.5px">不设积分门槛 · 文件都在同学网盘里</div></div>
+          <button class="btn btn-red" data-act="openUpload">我也分享</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container" style="padding-bottom:6px">
+    <div class="sec-head"><div><h2 class="sec-title">按学科找资料</h2><p class="sec-sub">覆盖华政法学核心课、特色交叉学科、通识必修与升学考试</p></div><button class="link-more" data-act="goLibAll">全部资料 ${I('chevronRight')}</button></div>
+    <div class="cat-grid">
+      ${CATEGORIES.map(c=>`<div class="cat-tile" data-act="catJump" data-cat="${c.key}" title="${c.desc}"><div class="cat-seal">${c.seal}</div><b>${c.key}</b><span>${store.resources.filter(r=>r.category===c.key).length} 份精选 · ${c.desc.split('·')[0]}</span></div>`).join('')}
+    </div>
+  </section>
+
+  <section class="section container">
+    <div class="sprint">
+      <div class="sprint-head">
+        <div><div class="sprint-title">${I('fire')} 期末急救与高频刚需专区</div><div class="sprint-sub">同学票选本学期最容易临时抱佛脚的 4 份资料，支持免费在线预览</div></div>
+        <button class="btn" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3)" data-act="sortUrgent">按领取最多查看 ${I('arrowRight')}</button>
+      </div>
+      <div class="sprint-cards">
+        ${sprints.map(r=>`<div class="sprint-card" data-act="openRes" data-id="${r.id}">
+          <div class="sc-top"><span class="tag tag-red">${esc(r.course)}</span><span class="red" style="font-weight:700;font-size:12px">免费公开</span></div>
+          <h4>${esc(r.title)}</h4>
+          <div class="sc-foot"><span>★ ${r.rating.toFixed(1)} · ${r.pages}页</span><span style="color:var(--red);font-weight:600">立即预览 →</span></div>
+        </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="home-2col">
+      <div>
+        <div class="sec-head" style="flex-wrap:wrap">
+          <h2 class="sec-title" style="margin-right:12px">同学都在看</h2>
+          <div class="seg-tabs">
+            <button class="seg-tab ${ui.homeTab==='featured'?'active':''}" data-act="homeTab" data-t="featured">高分精选</button>
+            <button class="seg-tab ${ui.homeTab==='latest'?'active':''}" data-act="homeTab" data-t="latest">最新上架</button>
+            <button class="seg-tab ${ui.homeTab==='exam'?'active':''}" data-act="homeTab" data-t="exam">期末重点</button>
+          </div>
+          <button class="link-more" data-act="goLibAll">查看更多 ${I('arrowRight')}</button>
+        </div>
+        <div class="res-grid home-grid">${list.map(resCardHTML).join('')}</div>
+      </div>
+      <aside class="side-stack">
+        <div class="side-card">
+          <h3 class="side-title">每周点灯人榜 <button class="link-more" data-act="go" data-route="board">完整榜单</button></h3>
+          ${leaders.map((u,i)=>`<div class="leader-row"><span class="rank-no ${i<3?'r'+(i+1):''}">${i+1}</span><span class="avatar avatar-sm" style="background:${avColor(u.name)}">${u.name.slice(0,1)}</span><div class="leader-info"><div class="leader-name">${esc(u.name)}${u.me?'<span class="tag tag-red" style="font-size:10px;padding:0 5px">我</span>':''}</div><div class="leader-sub">${esc(u.college)} · 分享 ${u.uploads} 份</div></div><div class="leader-pts">+${u.score}</div></div>`).join('')}
+        </div>
+        <div class="side-card">
+          <h3 class="side-title">互助广场新需求 <button class="link-more" data-act="go" data-route="wanted">去帮忙</button></h3>
+          ${store.wanted.slice(0,4).map(w=>`<div class="wanted-mini" data-act="goWantedId" data-id="${w.id}"><div class="wm-title">${esc(w.title)}</div><div class="wm-meta"><span>${esc(w.publisher.college)}</span><span class="red" style="font-weight:700">${w.support?w.support+' 人想要':esc(w.type)}</span></div></div>`).join('')}
+          <button class="btn btn-red-outline btn-block" style="margin-top:12px" data-act="openWantedForm">我也要求资料 ${I('plus')}</button>
+        </div>
+      </aside>
+    </div>
+  </section>`;
+}
+
+/* ==================== 资料库 ==================== */
+function filteredResources(){
+  const f=ui.filters,q=f.q.trim().toLowerCase();
+  let list=store.resources.filter(r=>{
+    if(f.category!=='全部'&&r.category!==f.category)return false;
+    if(f.type!=='全部'&&r.type!==f.type)return false;
+    if(f.college!=='全部'&&r.college!==f.college)return false;
+    if(f.grade!=='全部'&&r.grade!==f.grade)return false;
+    if(q){const hay=(r.title+' '+r.course+' '+r.desc+' '+r.type+' '+r.college+' '+r.tags.join(' ')+' '+r.uploader.name).toLowerCase();if(!hay.includes(q))return false}
+    return true;
+  });
+  if(f.sort==='latest')list.sort((a,b)=>a.createdDays-b.createdDays||b.downloads-a.downloads);
+  else if(f.sort==='downloads')list.sort((a,b)=>b.downloads-a.downloads);
+  else if(f.sort==='rating')list.sort((a,b)=>b.rating-a.rating||b.ratingCount-a.ratingCount);
+  else if(f.sort==='likes')list.sort((a,b)=>b.likes-a.likes);
+  else list.sort((a,b)=>(b.featured?1:0)-(a.featured?1:0)||b.downloads-a.downloads);
+  list.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
+  return list;
+}
+function filterGroup(label,key,options){
+  return `<div class="filter-group"><div class="filter-label">${label}${ui.filters[key]!=='全部'?`<button class="red" style="font-size:11px;font-weight:400" data-act="filter" data-key="${key}" data-val="全部">清除</button>`:''}</div><div class="filter-opts">${options.map(o=>`<button class="f-opt ${ui.filters[key]===o?'active':''}" data-act="filter" data-key="${key}" data-val="${o}">${o}</button>`).join('')}</div></div>`;
+}
+function viewLibrary(){
+  const list=filteredResources(),shown=list.slice(0,ui.libLimit);
+  const activeCount=['category','type','college','grade'].filter(k=>ui.filters[k]!=='全部').length+(ui.filters.q?1:0);
+  const courseChips=['民法总论','刑法总论','法理学','民事诉讼法','商法学','知识产权法','中国法制史','刑法分论','国际经济法','法理学','法律职业资格考试','大学英语','宪法学','刑事诉讼法'].filter((v,i,a)=>a.indexOf(v)===i);
+  return `
+  <div class="page-head"><div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+    <div><h1 class="page-title">华政共享资料库</h1><p class="page-sub">全部链接免费公开领取 · 文件保存在分享者自己的网盘中，本站只做目录与口碑<br><span id="libCloudInline" style="font-size:12px;color:var(--green)">☁️ 正在连接共享库…</span></p></div>
+    <button class="btn btn-red" data-act="openUpload">${I('share')} 分享网盘链接</button>
+  </div></div>
+  <div class="container">
+    <div style="padding-top:20px" class="course-chips">
+      <span class="muted" style="font-size:12px;flex:none;line-height:30px">热门课程：</span>
+      ${courseChips.map(c=>`<button class="tag tag-click ${ui.filters.q===c?'active':''}" data-act="courseFilter" data-course="${c}">${c}</button>`).join('')}
+    </div>
+    <div class="lib-layout">
+      <aside class="filter-panel" id="filterPanel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><b style="font-size:15px">筛选条件</b><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" data-act="resetFilters">重置</button><button class="btn btn-outline btn-sm" style="display:none" id="closeFilterMobile" data-act="closeFilters">收起</button></div></div>
+        ${filterGroup('学科门类','category',['全部',...CATEGORIES.map(c=>c.key)])}
+        ${filterGroup('资料类型','type',['全部',...TYPES])}
+        ${filterGroup('适用年级','grade',['全部',...GRADES])}
+        ${filterGroup('所属学院','college',['全部',...COLLEGES])}
+      </aside>
+      <div>
+        <div class="lib-toolbar">
+          <form class="lib-search-row" id="libSearchForm">
+            <div class="lib-search">${I('search')}<input name="q" value="${esc(ui.filters.q)}" placeholder="在当前资料库中搜索标题、课程、标签或分享人…"><button type="submit" class="btn btn-red btn-sm">搜索</button></div>
+            <button type="button" class="btn btn-outline mobile-filter-btn" data-act="openFilters">${I('filter')} 筛选${activeCount?` (${activeCount})`:''}</button>
+          </form>
+          <div class="lib-sort-row">
+            <div class="sort-btns">${[['default','综合推荐'],['latest','最新分享'],['downloads','最多领取'],['rating','评分最高'],['likes','最多点赞']].map(([k,l])=>`<button class="sort-btn ${ui.filters.sort===k?'active':''}" data-act="sort" data-s="${k}">${l}</button>`).join('')}</div>
+            <div style="display:flex;align-items:center;gap:12px"><span class="muted" style="font-size:12px">共找到 <b class="red">${list.length}</b> 份资料</span><div class="view-toggle"><button class="${ui.libView==='grid'?'active':''}" data-act="libView" data-v="grid" title="卡片视图">${I('grid')}</button><button class="${ui.libView==='list'?'active':''}" data-act="libView" data-v="list" title="列表视图">${I('list')}</button></div></div>
+          </div>
+        </div>
+        ${shown.length?`<div class="res-grid ${ui.libView==='list'?'list-view':''}">${shown.map(resCardHTML).join('')}</div>`:
+        `<div class="empty-state"><div class="empty-ic">${I('search')}</div><h3 style="margin:0 0 6px;font-family:var(--serif)">暂时没有匹配的资料</h3><p class="muted" style="margin:0 0 20px">换个关键词试试，或者去互助广场发起求助，让学长姐帮你找！</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn btn-outline" data-act="resetFilters">清空筛选条件</button><button class="btn btn-red" data-act="openWantedForm" data-prefill="${esc(ui.filters.q||ui.filters.category)}">发布求资料求助</button></div></div>`}
+        ${list.length>ui.libLimit?`<div class="load-more-wrap"><button class="btn btn-outline btn-lg" data-act="loadMore">加载更多（还有 ${list.length-ui.libLimit} 份） ${I('chevronDown')}</button></div>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ==================== 互助广场 ==================== */
+function viewWanted(){
+  const tabs=['全部','求助中','紧急求助','已解决'];
+  const isUrgent=w=>(w.urgent.includes('3 天')||w.urgent==='一周内')&&w.status==='求助中';
+  let list=store.wanted.filter(w=>ui.wantedFilter==='全部'?true:ui.wantedFilter==='求助中'?w.status==='求助中':ui.wantedFilter==='已解决'?w.status==='已解决':isUrgent(w));
+  const supported=store.supportedWanted||[];
+  return `
+  <div class="page-head"><div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+    <div><h1 class="page-title">互助广场 · 求资料与笔记交换</h1><p class="page-sub">找不到的资料在这里说一声 · 纯公益互助，不需要任何积分或付费</p></div>
+    <button class="btn btn-red" data-act="openWantedForm">${I('plus')} 发布求资料</button>
+  </div></div>
+  <div class="container wanted-layout">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <div class="seg-tabs">${tabs.map(t=>`<button class="seg-tab ${ui.wantedFilter===t?'active':''}" data-act="wantedFilter" data-v="${t}">${t}</button>`).join('')}</div>
+        <span class="muted" style="font-size:12px">🌸 给帮忙的同学送朵免费小花表示感谢吧</span>
+      </div>
+      ${list.length?list.map(w=>`<div class="wanted-card" id="${w.id}">
+        <div class="wc-top">
+          <div style="min-width:0">
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag tag-red">${esc(w.course)}</span><span class="tag">${esc(w.type)}</span><span class="tag ${isUrgent(w)?'tag-amber':''}">${isUrgent(w)?I('fire')+' ':''}${esc(w.urgent)}</span>${w.status==='已解决'?'<span class="tag tag-green">已解决</span>':''}</div>
+            <h3 class="wc-title">${esc(w.title)}</h3>
+            <p class="wc-desc">${esc(w.detail)}</p>
+          </div>
+          <div class="bounty-badge" style="background:var(--red-soft);color:var(--red);border-color:var(--red-line)"><b>${w.support||0}</b><span>人也想要</span></div>
+        </div>
+        <div class="wc-foot">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)"><span class="avatar avatar-sm" style="background:${avColor(w.publisher.name)}">${w.publisher.name.slice(0,1)}</span><b style="color:var(--ink2)">${esc(w.publisher.name)}</b><span>· ${esc(w.publisher.college)}</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn ${supported.includes(w.id)?'btn-red-outline':'btn-outline'} btn-sm" data-act="supportWanted" data-id="${w.id}">我也想要 (${w.support||0})</button>
+            ${w.status==='求助中'&&w.publisher.uid!=='me'?`<button class="btn btn-outline btn-sm" data-act="respondUpload" data-id="${w.id}" data-course="${esc(w.course)}" data-type="${esc(w.type)}">${I('share')} 分享链接回应</button><button class="btn btn-red btn-sm" data-act="openRespond" data-id="${w.id}">文字回应</button>`:''}
+            ${w.publisher.uid==='me'?'<span class="tag tag-blue">我发布的求助</span>':''}${adminState.isAdmin&&w.isCloud?`<button class="btn btn-outline btn-sm" style="color:var(--red)" data-act="adminDelWanted" data-id="${w.id}">🛡️ 删除求助</button>`:''}
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <button class="btn btn-ghost btn-sm" style="padding-left:0" data-act="toggleReplies" data-id="${w.id}">${w.replies.length?`查看 ${w.replies.length} 条回应`:'暂无回应 · 来当第一个帮忙的人'} ${I('chevronDown')}</button>
+          ${ui.showReplies&&ui.showReplies.includes(w.id)?`<div>${w.replies.length?w.replies.map((rp,idx)=>{const fk=w.id+'_'+idx,ridKey='flower:'+(rp.id||fk),fg=cloud.mineSet.has(ridKey);return `<div class="reply-box" style="margin-bottom:7px">
+

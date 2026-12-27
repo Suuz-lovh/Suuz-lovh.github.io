@@ -1,0 +1,177 @@
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(rp.name)}</b><span class="muted" style="font-size:11px">${esc(rp.time)} ${adminState.isAdmin&&rp.isCloud?`<button class="btn btn-ghost btn-sm" style="padding:0 0 0 8px;font-size:11px;color:var(--red)" data-act="adminDelReply" data-rid="${rp.id}">删除回应</button>`:null}</span></div>
+            <div style="margin-top:5px;color:var(--ink2);word-break:break-word">${linkifyText(rp.text)}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px">
+              ${rp.resId&&getRes(rp.resId)?`<button class="btn btn-outline btn-sm" data-act="openRes" data-id="${rp.resId}">${I('file')} 查看TA分享的链接</button>`:''}
+              <button class="btn btn-outline btn-sm" data-act="flowerReply" data-wid="${w.id}" data-idx="${idx}" style="${fg?'color:var(--red);border-color:var(--red-line)':''}">🌸 ${fg?'已送小花':'送朵小花'} (${rp.flowers||0})</button>
+              ${w.publisher.uid==='me'&&w.status==='求助中'?`<button class="btn btn-red btn-sm" data-act="acceptReply" data-wid="${w.id}" data-idx="${idx}">感谢并标记已解决</button>`:''}
+            </div>
+          </div>`}).join(''):'<div class="reply-box muted">还没有同学回应，转发给同课程的同学看看吧～</div>'}</div>`:''}
+        </div>
+      </div>`).join(''):`<div class="empty-state"><h3 class="serif">当前分类下暂无求助</h3><p class="muted">点击右上角发布一个求资料需求吧</p></div>`}
+    </div>
+    <aside class="side-stack">
+      <div class="side-card">
+        <h3 class="side-title">如何提高求助成功率</h3>
+        <div class="rule-list">
+          <div class="rule-item"><b>01</b><span>写清课程全称、老师限定范围或教材版本，越具体越容易命中。</span></div>
+          <div class="rule-item"><b>02</b><span>说明你想要的形态（框架图 / 真题 / 名词解释），比单说“求笔记”更有效。</span></div>
+          <div class="rule-item"><b>03</b><span>找到资料后点“感谢并标记已解决”，给帮忙的同学送朵小花，别让好心人寒心。</span></div>
+        </div>
+      </div>
+      <div class="side-card" style="background:linear-gradient(150deg,#fff,#FDF3F4)">
+        <h3 class="side-title">最近帮人找到资料</h3>
+        ${leaderboardData('week').slice(0,3).map((u,i)=>`<div class="leader-row"><span class="rank-no r${i+1}">${i+1}</span><div class="leader-info"><div class="leader-name">${esc(u.name)}</div><div class="leader-sub">${esc(u.college)}</div></div><span class="tag tag-green">热心点灯人</span></div>`).join('')}
+        <div class="muted" style="font-size:11.5px;margin-top:10px">在这里，回应求助只会收获感谢与荣誉。你的热心分享会出现在「明珠点灯人」热心榜上。</div>
+      </div>
+    </aside>
+  </div>`;
+}
+
+/* ==================== 贡献榜 ==================== */
+function leaderboardData(period){
+  const map={};
+  store.resources.forEach(r=>{
+    const u=(r.uploader&&r.uploader.uid)||'anon';
+    if(!map[u])map[u]={uid:u,name:r.uploader.name,college:r.uploader.college,uploads:0,downloads:0,likes:0,me:u==='me'};
+    map[u].uploads++;map[u].downloads+=r.downloads;map[u].likes+=r.likes;
+  });
+  if(!map.me)map.me={uid:'me',name:store.user.name,college:store.user.college,uploads:0,downloads:0,likes:0,me:true};
+  const mult=period==='week'?1:period==='month'?3.4:13.5;
+  const arr=Object.values(map).map(u=>{
+    const seed=String(u.name||'同').charCodeAt(0)%17;
+    const base=(u.uploads*45+u.downloads*0.12+u.likes*0.18+seed*12)*mult;
+    u.score=Math.round(base)+(u.me?0:80);
+    return u;
+  }).sort((a,b)=>b.score-a.score);
+  return arr;
+}
+function viewBoard(){
+  const list=leaderboardData(ui.boardPeriod);
+  const myIdx=list.findIndex(u=>u.me);
+  const badges=['明珠领航人','期末救星','民法点灯人','笔记主理人','热心学长姐'];
+  return `
+  <div class="page-head"><div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+    <div><h1 class="page-title">明珠点灯人 · 热心分享榜</h1><p class="page-sub">无积分、无兑换 · 只靠真实分享与同学口碑排名的公益荣誉榜</p></div>
+    <div class="seg-tabs">${[['week','本周榜'],['month','本月榜'],['total','总贡献榜']].map(([k,l])=>`<button class="seg-tab ${ui.boardPeriod===k?'active':''}" data-act="boardPeriod" data-p="${k}">${l}</button>`).join('')}</div>
+  </div></div>
+  <div class="container section" style="padding-top:28px">
+    <div class="points-rules">
+      <div class="rule-card"><b style="font-size:16px">分享</b><span>收录有效链接</span></div>
+      <div class="rule-card"><b style="font-size:16px">领取</b><span>链接被同学使用</span></div>
+      <div class="rule-card"><b style="font-size:16px">有用</b><span>笔记收获点赞</span></div>
+      <div class="rule-card"><b style="font-size:16px">收藏</b><span>内容值得留存</span></div>
+      <div class="rule-card"><b style="font-size:16px">互助</b><span>回应广场求助</span></div>
+    </div>
+    <div class="podium-grid">
+      ${list.slice(0,3).map((u,i)=>`<div class="podium-card ${i===0?'top1':''}"><div class="podium-crown">${i===0?I('crown'):''}</div>
+        <div style="width:64px;height:64px;margin:0 auto 12px;border-radius:50%;background:${avColor(u.name)};color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700">${u.name.slice(0,1)}</div>
+        <div class="serif" style="font-size:19px;font-weight:800">${esc(u.name)} ${u.me?'<span class="tag tag-red">我</span>':''}</div>
+        <div class="muted" style="font-size:12px;margin:4px 0 12px">${esc(u.college)} · 累计分享 ${u.uploads} 份</div>
+        <div class="tag tag-amber" style="margin-bottom:10px">${I('award')} ${badges[i]}</div>
+        <div style="font-family:var(--serif);font-size:26px;font-weight:900;color:var(--red)">${u.score} <span style="font-size:12px;font-weight:400;color:var(--muted)">热心指数</span></div>
+      </div>`).join('')}
+    </div>
+    <div class="card" style="overflow:hidden">
+      <div style="background:var(--red-soft);padding:13px 20px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--red);flex-wrap:wrap;gap:8px">
+        <span><b>我的当前排名：第 ${myIdx+1} 名</b> · 多分享好笔记、帮同学找资料就能上榜</span>
+        <div style="display:flex;gap:8px"><button class="btn btn-outline btn-sm" data-act="openFreePledge">全站免费承诺</button><button class="btn btn-red btn-sm" data-act="openUpload">分享网盘链接</button></div>
+      </div>
+      ${list.slice(0,12).map((u,i)=>`<div style="display:flex;align-items:center;gap:14px;padding:15px 20px;border-bottom:1px solid var(--line2);background:${u.me?'#FFFBF5':'#fff'}">
+        <span class="rank-no ${i<3?'r'+(i+1):''}">${i+1}</span>
+        <span class="avatar" style="background:${avColor(u.name)}">${u.name.slice(0,1)}</span>
+        <div style="flex:1;min-width:0"><b>${esc(u.name)}</b>${u.me?'<span class="tag tag-red" style="margin-left:6px">我</span>':''}<div class="muted" style="font-size:12px">${esc(u.college)} · 被领取 ${fmtNum(u.downloads)} 次</div></div>
+        <span class="tag tag-outline">${u.uploads} 份资料</span>
+        <b style="color:var(--gold);width:84px;text-align:right">${u.score} 分</b>
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* ==================== 个人空间 ==================== */
+function viewProfile(){
+  const myRes=store.resources.filter(r=>r.uploader.uid==='me');
+  const totalLikes=myRes.reduce((s,r)=>s+r.likes,0);
+  const tabs=[['uploads','file','我的分享'],['favs','bookmark','我的收藏'],['downloads','download','领取记录'],['wanted','message','我的求助'],['history','clock','浏览历史'],['settings','settings','账号与数据']];
+  if(adminState.isAdmin)tabs.push(['admin','shield','站长管理']);else if(ui.profileTab==='admin')ui.profileTab='uploads';
+  return `
+  <div class="container section" style="padding-top:30px">
+    <div class="profile-hero">
+      <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+        <span class="avatar avatar-lg" style="background:var(--red)">${esc(store.user.name.slice(0,1))}</span>
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b class="serif" style="font-size:24px">${esc(store.user.name)}</b>${isLoggedIn()?'<span class="tag tag-green">'+I('shield')+' 账号已登录</span>':'<span class="tag tag-amber">游客浏览中 · 未登录</span>'}${store.user.verified&&isLoggedIn()?'<span class="tag tag-green">校园邮箱已认证</span>':''}${adminState.isAdmin?'<span class="tag" style="background:#FDF3D7;color:#8A5A00">🛡️ 站长 · 管理员</span>':''}</div>
+          <div class="muted" style="margin-top:4px">${isLoggedIn()?esc(store.user.college+' · '+store.user.grade+' · '+store.user.campus):'注册登录后即可上传分享你的笔记链接、发表评论与求助'}</div>
+          ${isLoggedIn()&&store.user.email?`<div class="muted" style="margin-top:3px;font-size:12px">${esc(store.user.email)}</div>`:''}
+          <div style="font-size:13px;color:var(--ink2);margin-top:6px">${esc(store.user.signature)}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${isLoggedIn()?`<button class="btn btn-outline" data-act="openVerify">${I('shield')} 校园认证</button><button class="btn btn-red" data-act="openProfileEdit">${I('edit')} 编辑资料</button><button class="btn btn-outline" style="color:var(--red)" data-act="logout">退出登录</button>`:`<button class="btn btn-outline" data-act="openAuth" data-m="login">账号登录</button><button class="btn btn-red" data-act="openAuth" data-m="signup">注册免费账号</button>`}</div>
+    </div>
+    <div class="profile-stats">
+      <div class="pstat"><b>${myRes.reduce((s,r)=>s+r.downloads,0)}</b><span>帮助领取次数</span></div>
+      <div class="pstat"><b>${myRes.length}</b><span>我的分享</span></div>
+      <div class="pstat"><b>${store.favs.length}</b><span>收藏资料</span></div>
+      <div class="pstat"><b>${store.downloads.length}</b><span>领取记录</span></div>
+      <div class="pstat"><b>${totalLikes}</b><span>累计获赞</span></div>
+    </div>
+    <div class="profile-layout">
+      <aside class="profile-nav">${tabs.map(([k,ic,l])=>`<button class="pnav-item ${ui.profileTab===k?'active':''}" data-act="profileTab" data-t="${k}">${I(ic)}<span>${l}</span></button>`).join('')}</aside>
+      <div>${renderProfileBody(myRes)}</div>
+    </div>
+  </div>`;
+}
+function renderProfileBody(myRes){
+  const t=ui.profileTab;
+  if(t==='admin'&&adminState.isAdmin)return adminConsoleHTML();
+  const empty=(title,btnText,act)=>`<div class="empty-state"><div class="empty-ic">${I('folder')}</div><h3 class="serif" style="margin:0 0 8px">${title}</h3><p class="muted" style="margin-bottom:18px">快去资料库逛逛，发现同学整理的优质笔记吧</p>${btnText?`<button class="btn btn-red" data-act="${act}">${btnText}</button>`:''}</div>`;
+  if(t==='uploads'){
+    return `<div class="card" style="padding:20px"><div class="sec-head"><h3 class="serif" style="margin:0;font-size:18px">我的分享 (${myRes.length})</h3><button class="btn btn-red btn-sm" data-act="openUpload">${I('plus')} 分享网盘链接</button></div>
+      ${myRes.length?myRes.map(r=>`<div style="display:flex;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line2);flex-wrap:wrap">
+        <div style="width:54px;height:64px;border-radius:8px;background:${providerOf(r).bg};color:${providerOf(r).color};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex:none;cursor:pointer" data-act="openRes" data-id="${r.id}">${esc(providerOf(r).short)}</div>
+        <div style="flex:1;min-width:200px;cursor:pointer" data-act="openRes" data-id="${r.id}"><div style="font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${esc(r.title)} <span class="status-pill" style="background:var(--green-soft);color:var(--green)">已收录</span></div><div class="muted" style="font-size:12px;margin-top:4px">${esc(r.course)} · ${esc(providerOf(r).name)} · 被领取 ${r.downloads} · 收藏 ${r.favs} · 免费公开</div></div>
+        <div style="display:flex;gap:6px">${r.isCloud?'':`<button class="btn btn-outline btn-sm" data-act="editRes" data-id="${r.id}">编辑</button>`}<button class="btn btn-outline btn-sm" style="color:var(--red)" data-act="deleteRes" data-id="${r.id}">删除</button></div>
+      </div>`).join(''):empty('还没有分享过网盘链接','分享第一份公益笔记','openUpload')}
+    </div>`;
+  }
+  if(t==='favs'){const l=store.favs.map(getRes).filter(Boolean);return l.length?`<div class="res-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${l.map(resCardHTML).join('')}</div>`:empty('收藏夹还是空的','去资料库看看','goLibAll')}
+  if(t==='downloads'){const l=store.downloads.map(getRes).filter(Boolean);return l.length?`<div class="res-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${l.map(resCardHTML).join('')}</div>`:empty('还没有领取过网盘链接','去资料库看看','goLibAll')}
+  if(t==='wanted'){const l=store.wanted.filter(w=>w.publisher.uid==='me');return `<div class="card" style="padding:20px"><div class="sec-head"><h3 class="serif" style="margin:0;font-size:18px">我的求助 (${l.length})</h3><button class="btn btn-red btn-sm" data-act="openWantedForm">发布新求助</button></div>${l.length?l.map(w=>`<div style="padding:14px 0;border-top:1px solid var(--line2)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(w.title)}</b><span class="tag ${w.status==='已解决'?'tag-green':'tag-amber'}">${w.status}</span></div><div class="muted" style="font-size:12px;margin-top:5px">${w.support||0} 人也想要 · ${w.replies.length} 条回应 · ${esc(w.urgent)}</div>${w.replies.length&&w.status==='求助中'?`<button class="btn btn-outline btn-sm" style="margin-top:8px" data-act="showWantedById" data-id="${w.id}">去处理回应</button>`:''}</div>`).join(''):'<div class="muted" style="padding:20px 0;text-align:center">暂无发布的求助</div>'}</div>`}
+  if(t==='history'){const l=store.history.map(getRes).filter(Boolean);return l.length?`<div class="res-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${l.map(resCardHTML).join('')}</div>`:empty('暂无浏览记录','去资料库逛逛','goLibAll')}
+  if(!store.settings)store.settings={notifyComment:true,notifyWanted:true,showSchool:true};
+  return `<div class="card" style="padding:22px">
+    <h3 class="serif" style="margin-top:0">登录账号与隐私</h3>
+    <div class="ledger-row" style="padding-left:0;padding-right:0"><div><b>账号登录状态</b><div class="muted" style="font-size:12px">${isLoggedIn()?esc(store.user.email)+' · 已登录（换设备登录同一账号可找回我的分享）':'当前为游客身份，可浏览和领取链接；上传、评论、求助需登录账号'}</div></div>${isLoggedIn()?'<button class="btn btn-outline btn-sm" style="color:var(--red)" data-act="logout">退出登录</button>':'<button class="btn btn-red btn-sm" data-act="openAuth" data-m="login">登录 / 注册</button>'}</div>
+    <div class="ledger-row" style="padding-left:0;padding-right:0"><div><b>校园邮箱绑定</b><div class="muted" style="font-size:12px">${esc(store.user.email)} · ${store.user.verified?'已完成认证':'未完成认证'}</div></div><button class="btn btn-outline btn-sm" data-act="openVerify">${store.user.verified?'重新验证':'去认证'}</button></div>
+    <div class="ledger-row" style="padding-left:0;padding-right:0"><div><b>评论与回复提醒</b><div class="muted" style="font-size:12px">资料收到新评论时发送站内消息</div></div><button class="btn btn-outline btn-sm" data-act="toggleSetting" data-k="notifyComment">${store.settings.notifyComment?'已开启':'已关闭'}</button></div>
+    <div class="ledger-row" style="padding-left:0;padding-right:0"><div><b>求助动态提醒</b><div class="muted" style="font-size:12px">关注的求助有新回应时通知我</div></div><button class="btn btn-outline btn-sm" data-act="toggleSetting" data-k="notifyWanted">${store.settings.notifyWanted?'已开启':'已关闭'}</button></div>
+    <h3 class="serif" style="margin-top:24px">共享数据与本地记录</h3>
+    <p class="muted" style="font-size:12.5px">你发布的网盘链接、求助、回应和评论会实时保存到云端共享库，所有访问本站的同学都能看到；你的账号资料与我的分享绑定在登录账号上，收藏夹、领取记录与浏览历史仅保存在你自己的浏览器本地。本站承诺全站资料永久免费公开。</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-outline" data-act="exportData">${I('download')} 导出我的数据 (JSON)</button><button class="btn btn-outline" style="color:var(--red)" data-act="resetDemo">${I('refresh')} 重置本机个人记录</button></div>
+  </div>`;
+}
+
+/* ==================== 模态框基础 ==================== */
+function openModalHTML(inner,cls=''){
+  document.getElementById('modalRoot').innerHTML=`<div class="modal-backdrop"><div class="modal ${cls}">${inner}</div></div>`;
+  document.body.style.overflow='hidden';
+}
+function closeModal(){
+  document.getElementById('modalRoot').innerHTML='';
+  document.body.style.overflow='';
+  ui.detailId=null;ui.previewFull=false;
+}
+function modalHeader(title,extra=''){return `<div class="modal-head"><h3 class="modal-title">${title}</h3><div style="display:flex;gap:6px;align-items:center">${extra}<button class="close-btn" data-act="closeModal" aria-label="关闭">${I('close')}</button></div></div>`}
+
+/* ==================== 资料详情与预览 ==================== */
+function getPreviewPages(r){
+  const p=providerOf(r);
+  const codeShown=r.code?r.code:'无需提取码';
+  const linkText=r.link?r.link:'内置演示条目 · 未绑定真实网盘链接';
+  const linkCard=`<div class="paper-cover-tag" style="background:${p.bg};color:${p.color}">${esc(p.name)} · 网盘分享链接</div>
+    <div class="paper-title">${esc(r.title)}</div>
+    <div class="paper-meta">课程：${esc(r.course)} ｜ 适用：${esc(r.grade)} ${esc(r.campus)} ｜ 分享人：${esc(r.uploader.name)}（${esc(r.uploader.college)}）</div>
+    <div class="paper-link-box">
+      <div style="font-size:11.5px;color:#8A8F98;margin-bottom:5px">网盘分享地址</div>
+      <div style="font-size:13px;font-weight:600;color:#2A313C">${esc(linkText)}</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span style="font-size:12px;color:#6E737D">提取码</span><span class="code-big">${esc(codeShown)}</span></div>
+
