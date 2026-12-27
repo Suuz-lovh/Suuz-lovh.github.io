@@ -1,30 +1,52 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>明珠知库 · 华政笔记公益共享</title>
-<style>html,body{margin:0;height:100%;background:#FAF7F2;display:flex;align-items:center;justify-content:center;color:#9B1C2E;font-family:-apple-system,"Noto Serif SC",serif;font-size:16px}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>明珠知库 · 华政网盘笔记共享</title>
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#F7F3EC;display:flex;align-items:center;justify-content:center;min-height:100vh;color:#2B2420}
+.box{text-align:center;padding:32px;max-width:360px}
+.ring{width:44px;height:44px;border:3px solid #E8D8CE;border-top-color:#A6192E;border-radius:50%;animation:sp 0.9s linear infinite;margin:0 auto 18px}
+@keyframes sp{to{transform:rotate(360deg)}}
+h3{margin:0 0 8px;font-size:18px;color:#8E1728}
+p{margin:6px 0;font-size:13px;color:#7A6F68}
+button{margin-top:14px;background:#A6192E;color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:14px;cursor:pointer;display:none}
+</style>
 </head>
 <body>
-<div id="mzLoading">明珠知库加载中…</div>
-<script src="./p0.js"></script>
-<script src="./p1.js"></script>
-<script src="./p2.js"></script>
-<script src="./p3.js"></script>
+<div class="box">
+<div class="ring" id="ring"></div>
+<h3>明珠知库</h3>
+<p id="msg">正在加载共享笔记库…</p>
+<p style="font-size:12px;color:#A3988F">全站免费 · 不设积分 · 同学互助共享</p>
+<button id="retry" onclick="location.reload(true)">重新加载</button>
+</div>
 <script>
 (async function(){
-  try {
-    const b64 = window.__MZ_B64 || "";
-    const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-    const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"));
-    const html = await new Response(stream).text();
-    document.open("text/html", "replace");
-    document.write(html);
-    document.close();
-  } catch (e) {
-    document.getElementById("mzLoading").textContent = "加载失败，请刷新重试";
-    console.error(e);
+  var msg=document.getElementById('msg'),btn=document.getElementById('retry');
+  var N=12,ver='?v=adm20261228b';
+  try{
+    var parts=new Array(N),done=0,tasks=[];
+    for(var i=0;i<N;i++){
+      (function(idx){
+        tasks.push(fetch('./t'+idx+'.txt'+ver,{cache:'no-store'}).then(function(r){
+          if(!r.ok)throw new Error('HTTP '+r.status);
+          return r.text();
+        }).then(function(t){
+          parts[idx]=t;done++;
+          msg.textContent='正在加载共享笔记库（'+done+'/'+N+'）…';
+        }));
+      })(i);
+    }
+    await Promise.all(tasks);
+    var html=parts.join('');
+    document.open();document.write(html);document.close();
+  }catch(e){
+    msg.textContent='加载遇到问题，请点击下方按钮重试';
+    msg.style.color='#A6192E';
+    document.getElementById('ring').style.display='none';
+    btn.style.display='inline-block';
   }
 })();
 </script>

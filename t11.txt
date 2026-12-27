@@ -1,0 +1,107 @@
+  else if(f.id==='globalSearchForm'){ui.filters.q=String(fd.get('q')||document.getElementById('globalSearchInput').value||'').trim();ui.filters.category='全部';ui.libLimit=12;go('library',{q:ui.filters.q});document.getElementById('globalSearchInput').value=ui.filters.q}
+  else if(f.id==='heroSearchForm'){const q=String(document.getElementById('heroSearchInput').value||'').trim();ui.filters.category='全部';ui.libLimit=12;go('library',{q})}
+  else if(f.id==='libSearchForm'){ui.filters.q=String(fd.get('q')||'').trim();ui.libLimit=12;render()}
+  else if(f.id==='commentForm'){
+    if(f.dataset.busy==='1')return;
+    const rid=String(fd.get('resId')),text=String(fd.get('content')||'').trim();if(!text)return;
+    if(!isLoggedIn()){
+      const draft=text,stars=ui.commentRating,cid=rid;
+      requireAuth(()=>{openDetail(cid,'comments');ui.commentRating=stars;renderDetailModal();const ta=document.querySelector('#commentForm textarea');if(ta){ta.value=draft;ta.focus()}},'登录后即可发表评论与评分（你刚写的内容已为你保留）');
+      return;
+    }
+    f.dataset.busy='1';setFormBusy(f,true,'发布中…');
+    try{
+      await sbFetch('mz_comments',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:randId('cm'),res_id:rid,payload:{name:store.user.name,ownerUid:authState.user.id,text,stars:ui.commentRating}})});
+      await syncFromCloud({silent:true});
+      f.dataset.busy='0';ui.detailId=rid;ui.detailTab='comments';renderDetailModal();toast('评论已发布，所有同学都能看到！');
+    }catch(e){f.dataset.busy='0';setFormBusy(f,false,'');if(e&&(e.status===401||e.status===403)){requireAuth(()=>openDetail(rid,'comments'),'登录状态已失效，请重新登录后再发表评论')}else toast('评论发送失败，请检查网络后重试','warn')}
+  }
+  else if(f.id==='uploadForm')handleUploadSubmit(f);
+  else if(f.id==='wantedForm'){
+    if(f.dataset.busy==='1')return;
+    if(!isLoggedIn()){requireAuth(()=>openWantedFormModal(),'请先登录后再发布求助');return}
+    const course=String(fd.get('course')||'').trim(),title=String(fd.get('title')||'').trim(),detail=String(fd.get('detail')||'').trim();
+    if(!course||!title||!detail)return;
+    const id=randId('w'),token=makeToken();
+    const w={id,title,course,category:COURSE_CAT[course]||'通识必修',detail,support:0,bounty:0,publisher:{uid:authState.user.id,name:store.user.name,college:store.user.college,grade:store.user.grade},urgent:String(fd.get('urgent')),type:String(fd.get('type')),days:0,status:'求助中',views:1,replies:[]};
+    f.dataset.busy='1';setFormBusy(f,true,'发布中…');
+    try{
+      await sbFetch('mz_wanted',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id,payload:w,owner_token:token,user_id:authState.user.id})});
+    }catch(e){f.dataset.busy='0';setFormBusy(f,false,'');toast('求助发布失败：'+(e.message||'网络异常'),'warn');return}
+    store.ownerTokens[id]=token;saveStore();
+    await syncFromCloud({silent:true});
+    closeModal();ui.wantedFilter='全部';go('wanted');toast('求助已发布到云端互助广场，全站同学都能看到！');
+  }
+  else if(f.id==='respondForm'){
+    if(f.dataset.busy==='1')return;
+    const wid=String(fd.get('wid')),w=store.wanted.find(x=>x.id===wid);
+    const resId=String(fd.get('resId')||'')||null,text=String(fd.get('text')||'').trim();
+    if(!w||!text)return;
+    if(!isLoggedIn()){requireAuth(()=>{openRespondModal(wid);const ta=document.querySelector('#respondForm textarea');if(ta)ta.value=text},'请先登录后再回应同学求助（已保留你写的内容）');return}
+    f.dataset.busy='1';setFormBusy(f,true,'发送中…');
+    try{
+      await sbFetch('mz_replies',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:randId('rp'),wanted_id:wid,payload:{name:store.user.name,ownerUid:authState.user.id,text,resId}})});
+      await syncFromCloud({silent:true});
+      ui.showReplies=ui.showReplies||[];if(!ui.showReplies.includes(wid))ui.showReplies.push(wid);
+      closeModal();render();toast('回应已发布到云端，求助同学和其他同学都能看到！');
+    }catch(e){f.dataset.busy='0';setFormBusy(f,false,'');toast('回应发送失败：'+(e.message||'网络异常'),'warn')}
+  }
+  else if(f.id==='reportForm'){closeModal();toast('感谢反馈！你的纠错/举报已提交审核队列');addNotice('反馈已受理','你提交的资料纠错/举报已进入审核队列，我们会在 24 小时内处理。','flag');saveStore()}
+  else if(f.id==='verifyForm'){
+    const email=String(fd.get('email')||'').trim(),code=String(fd.get('code')||'').trim();
+    if(!/@(stu\.)?ecupl\.edu\.cn$/i.test(email)){toast('请使用 @stu.ecupl.edu.cn 或 @ecupl.edu.cn 校园邮箱','warn');return}
+    if(code!=='202601'){toast('验证码不正确，演示验证码为 202601','warn');return}
+    store.user.email=email;store.user.verified=true;saveStore();closeModal();render();toast('华政校园身份认证成功！');
+  }
+  else if(f.id==='profileEditForm'){
+    if(!isLoggedIn()){requireAuth(null,'请先登录账号');return}
+    if(f.dataset.busy==='1')return;
+    const nm=String(fd.get('name')||'').trim()||store.user.name,gr=String(fd.get('grade')||'').trim(),co=String(fd.get('college')),ca=String(fd.get('campus')),sg=String(fd.get('signature')||'');
+    f.dataset.busy='1';setFormBusy(f,true,'保存中…');
+    try{
+      await getAccessToken();
+      const u=await sbAuthFetch('user','PUT',{data:{name:nm,grade:gr,college:co,campus:ca,signature:sg,verified:store.user.verified}});
+      if(u&&u.id){authState.user=u;persistAuthSession()}
+      applyUserToStore();
+      store.resources.filter(r=>r.uploader&&r.uploader.uid==='me').forEach(r=>{r.uploader.name=store.user.name;r.uploader.college=store.user.college;r.uploader.grade=store.user.grade});
+      saveStore();closeModal();render();toast('个人资料已保存到账号');
+    }catch(err){toast('保存失败：'+(err.message||'网络异常'),'warn')}
+    finally{f.dataset.busy='0';setFormBusy(f,false,'')}
+  }
+});
+
+/* 标签输入、快捷键与路由监听 */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(document.getElementById('modalRoot').innerHTML)closeModal();else{document.getElementById('filterPanel')?.classList.remove('open');ui.noticeOpen=false;renderChrome()}return}
+  if(e.key==='Enter'&&e.target.matches('input[name="tagInput"]')){
+    e.preventDefault();const v=e.target.value.trim();
+    if(!v)return;if(ui.uploadTags.length>=5){toast('最多添加 5 个标签','warn');return}
+    if(!ui.uploadTags.includes(v))ui.uploadTags.push(v.slice(0,12));e.target.value='';renderTagChips();return;
+  }
+  if(e.key==='/'&&!document.getElementById('modalRoot').innerHTML&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();document.getElementById('globalSearchInput').focus()}
+});
+window.addEventListener('hashchange',handleRoute);
+
+/* 初始化 */
+store=loadStore();
+baseSnapshot={resources:JSON.parse(JSON.stringify(store.resources)),wanted:JSON.parse(JSON.stringify(store.wanted)),comments:JSON.parse(JSON.stringify(store.comments))};
+applyCloudMerge();
+document.getElementById('topSearchIcon').innerHTML=I('search');
+document.getElementById('uploadIcon').innerHTML=I('share');
+if(!location.hash)history.replaceState(null,'','#home');
+handleRoute();
+syncFromCloud({silent:true,autoRender:true});
+initAuth().then(async()=>{
+  await refreshAdminStatus();
+  applyCloudMerge();render();
+  syncFromCloud({silent:true,autoRender:true}).finally(()=>{
+    if(!isLoggedIn()&&!document.getElementById('modalRoot').innerHTML)setTimeout(()=>openAuthModal('signup'),180);
+  });
+});
+setInterval(()=>{if(!document.hidden)syncFromCloud({silent:true,autoRender:true})},20000);
+window.addEventListener('focus',()=>syncFromCloud({silent:true,autoRender:true}));
+
+</script>
+
+</body>
+</html>
