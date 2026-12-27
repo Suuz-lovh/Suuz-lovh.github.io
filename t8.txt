@@ -1,0 +1,184 @@
+    </div>
+    <div style="background:#FFFBF0;border-radius:10px;padding:14px;margin-top:16px">
+      <b style="font-size:13px;color:#7B571B">怎么领取这份资料？</b>
+      <div style="font-size:12.5px;color:#5C5142;margin-top:6px;line-height:1.85">① 点击右侧下方按钮<b>一键领取链接</b>（全站免费公开，无需任何积分）<br>② 系统会<b>自动复制链接与提取码</b>并为你打开网盘分享页<br>③ 把文件<b>转存到你自己的网盘</b>即可随时下载或在线查看</div>
+    </div>
+    <div class="paper-tip" style="margin-top:16px">原文件保存在分享者的网盘中，本站只收录链接与导读。${r.pages>0?'原资料约 '+r.pages+' 页。':''}若发现链接打不开，请在右侧简介页点击“链接失效反馈”。</div>`;
+  const pages=[linkCard];
+  const outlinePage=`<div class="paper-cover-tag">资料导读 · 大纲速览</div><div class="paper-title" style="font-size:20px">${esc(r.title)}</div>
+    <p class="paper-p" style="margin-top:10px">${esc(r.desc)}</p>
+    <h3 class="serif" style="margin:14px 0 8px;font-size:15px">内容大纲</h3>
+    ${r.outline.map((o,i)=>`<div class="outline-item"><span class="outline-no">0${i+1}</span><span>${esc(o)}</span></div>`).join('')}
+    <div class="paper-tip" style="margin-top:18px">说明：本页为收录者整理的内容导读，方便大家在去网盘下载前先判断是否符合需求；原始排版文件请以网盘内为准。</div>`;
+  pages.push(outlinePage);
+  if(!r.link&&r.sections&&r.sections.length){
+    for(let i=0;i<Math.min(r.sections.length,4);i+=2){
+      pages.push(r.sections.slice(i,i+2).map((s,idx)=>`<div class="paper-h">${esc(s.h)}</div><p class="paper-p">${esc(s.p)}</p><ul class="paper-ul">${(s.list||[]).map(li=>`<li>${esc(li)}</li>`).join('')}</ul><div class="paper-tip">💡 ${esc(s.tip)}</div>`).join(''));
+    }
+  }
+  return pages;
+}
+function openDetail(id,tab='intro'){
+  const r=getRes(id);if(!r)return;
+  ui.detailId=id;ui.detailTab=tab;ui.previewPage=0;ui.previewZoom=1;ui.previewFull=false;ui.commentRating=5;
+  store.history=[id,...store.history.filter(x=>x!==id)].slice(0,30);saveStore();
+  renderDetailModal();
+}
+function renderDetailModal(){
+  const r=getRes(ui.detailId);if(!r)return closeModal();
+  const pages=getPreviewPages(r),p=providerOf(r),safeUrl=safeHttpUrl(r.link);
+  if(ui.previewPage>=pages.length)ui.previewPage=pages.length-1;
+  const oldScroll=document.querySelector('.detail-scroll');
+  const keepTop=oldScroll?oldScroll.scrollTop:0;
+  const isFav=store.favs.includes(r.id),liked=store.likes.includes(r.id);
+  const reported=(store.deadReported||[]).includes(r.id);
+  const cmts=store.comments[r.id]||[];
+  const related=store.resources.filter(x=>x.id!==r.id&&(x.course===r.course||x.category===r.category)).slice(0,4);
+  let tabContent='';
+  if(ui.detailTab==='intro'){
+    const linkBox=r.link&&safeUrl?`<div class="link-box">
+      <div class="link-box-top"><span class="nd-pill" style="background:${p.bg};color:${p.color}">${esc(p.name)}分享</span><span class="tag tag-green" style="font-size:10.5px;padding:2px 7px">免费公开领取</span></div>
+      <a class="link-url" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.link)}</a>
+      <div class="link-code-row"><span>提取码：</span><b style="letter-spacing:1px;color:var(--red)">${r.code?esc(r.code):'无需提取码'}</b>
+        <button type="button" class="btn btn-outline btn-sm" data-act="copyLink" data-id="${r.id}">复制链接</button>
+        ${r.code?`<button type="button" class="btn btn-outline btn-sm" data-act="copyCode" data-id="${r.id}">复制提取码</button>`:''}
+        <a class="btn btn-outline btn-sm" style="text-decoration:none" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">直接打开网盘 ↗</a>
+      </div>
+    </div>`:`<div class="notice-banner" style="margin-bottom:14px">本条目为平台预置演示资料，用于体验检索与导读；你可以点右上角“分享链接”提交自己的真实网盘链接。</div>`;
+    tabContent=`<p style="font-size:13.5px;color:var(--ink2);line-height:1.75;margin:0 0 12px">${esc(r.desc)}</p>
+      ${linkBox}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">${r.tags.map(t=>`<button class="tag tag-outline tag-click" data-act="quickSearch" data-q="${esc(t)}"># ${esc(t)}</button>`).join('')}</div>
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:6px">内容大纲</div>
+      ${r.outline.map((o,i)=>`<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line2);font-size:13px"><span class="red serif" style="font-weight:700">0${i+1}</span><span>${esc(o)}</span></div>`).join('')}
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;font-size:12.5px">
+        <button class="btn btn-outline btn-sm" data-act="like" data-id="${r.id}" style="${liked?'color:var(--red);border-color:var(--red-line)':''}">${I('heart')} ${liked?'已点赞':'有用 ('+r.likes+')'}</button>
+        <button class="btn btn-outline btn-sm" data-act="shareRes" data-id="${r.id}">${I('share')} 分享目录页</button>
+        <button class="btn btn-outline btn-sm" data-act="deadLink" data-id="${r.id}" style="${reported?'color:var(--gold);border-color:#E9D8B8':''}">${reported?'已反馈链接失效 ('+(r.deadReports||1)+')':'链接失效反馈'+(r.deadReports?' ('+r.deadReports+')':'')}</button>
+        <button class="btn btn-outline btn-sm" data-act="openReport" data-id="${r.id}">${I('flag')} 举报</button>
+      </div>`;
+  }else if(ui.detailTab==='comments'){
+    const stars=(n)=>`<span style="color:#E0A12E;font-size:12px">${'★'.repeat(n)}<span style="color:#DDD">${'★'.repeat(5-n)}</span></span>`;
+    tabContent=`<form id="commentForm" style="background:var(--paper);padding:14px;border-radius:12px;margin-bottom:14px">
+      <input type="hidden" name="resId" value="${r.id}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12.5px;font-weight:600">给这份笔记打个分</span><div class="star-pick">${[1,2,3,4,5].map(s=>`<button type="button" class="${ui.commentRating>=s?'on':''}" data-act="setStar" data-s="${s}">${I('star')}</button>`).join('')}</div></div>
+      <textarea class="ta" name="content" required maxlength="500" style="min-height:68px;background:#fff" placeholder="笔记质量怎么样？链接还能正常打开吗？分享给其他同学一个参考…"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="muted" style="font-size:11px">${isLoggedIn()?'以「'+esc(store.user.name)+'」的身份发表评论':'未登录 · 点击发布将先提示你登录/注册'}</span><button type="submit" class="btn btn-red btn-sm">发布评论</button></div>
+    </form>
+    ${cmts.length?cmts.map(c=>`<div class="cmt"><span class="avatar avatar-sm" style="background:${avColor(c.name)}">${esc(c.name.slice(0,1))}</span><div class="cmt-body"><div class="cmt-head"><span><span class="cmt-name">${esc(c.name)}</span> ${stars(c.stars||5)}</span><span>${esc(c.time)}</span></div><div class="cmt-text">${esc(c.text)}</div><div><button class="btn btn-ghost btn-sm" style="padding:0;font-size:11px;color:${store.likedComments.includes(c.id)?'var(--red)':'var(--muted)'}" data-act="likeComment" data-cid="${c.id}" data-rid="${r.id}">${I('heart')} ${c.likes}</button>${adminState.isAdmin&&c.isCloud?`<button class="btn btn-ghost btn-sm" style="padding:0 0 0 10px;font-size:11px;color:var(--red)" data-act="adminDelCmt" data-cid="${c.id}">删除</button>`:''}</div></div></div>`).join(''):'<div class="muted" style="padding:24px;text-align:center">还没有评论，来抢个沙发～</div>'}`;
+  }else{
+    tabContent=related.length?related.map(x=>`<div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2);cursor:pointer" data-act="openRes" data-id="${x.id}"><div style="width:48px;height:58px;border-radius:7px;background:${providerOf(x).bg};color:${providerOf(x).color};font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">${esc(providerOf(x).short)}</div><div style="min-width:0"><b style="font-size:13px;line-height:1.45;display:block">${esc(x.title)}</b><span class="muted" style="font-size:11.5px">★ ${x.rating.toFixed(1)} · ${esc(x.course)} · 免费公开</span></div></div>`).join(''):'<div class="muted">暂无更多相似资料</div>';
+  }
+  const dlLabel=r.code?'复制提取码并打开网盘':'复制链接并打开网盘';
+  openModalHTML(`
+    ${modalHeader(`<span style="font-size:15px">${esc(r.course)}</span><span class="tag" style="margin-left:8px">${esc(r.type)}</span>`,`<button class="btn btn-outline btn-sm" data-act="toggleFullPreview">${ui.previewFull?'退出全屏':'全屏预览'}</button>`)}
+    <div class="detail-wrap">
+      <div class="preview-pane">
+        <div class="preview-toolbar">
+          <div class="pg-ctrl"><button data-act="pagePrev" ${ui.previewPage===0?'disabled':''}>${I('chevronLeft')}</button><span style="font-size:12px">第 ${ui.previewPage+1} / ${pages.length} 页</span><button data-act="pageNext" ${ui.previewPage>=pages.length-1?'disabled':''}>${I('chevronRight')}</button></div>
+          <div class="pg-ctrl"><button data-act="zoom" data-d="-0.1">A-</button><span style="width:40px;text-align:center">${Math.round(ui.previewZoom*100)}%</span><button data-act="zoom" data-d="0.1">A+</button><span class="muted" style="margin-left:6px;font-size:11px">${esc(p.name)}${r.pages>0?' · '+r.pages+'页':''}</span></div>
+        </div>
+        <div class="preview-scroll"><div class="paper-sheet" style="zoom:${ui.previewZoom}">${pages[ui.previewPage]}<div class="paper-watermark">明珠知库 · 华政同学网盘笔记索引与导读</div></div></div>
+      </div>
+      <div class="detail-right">
+        <div class="detail-scroll">
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag tag-red">${esc(r.category)}</span><span class="nd-pill" style="background:${p.bg};color:${p.color}">${esc(p.name)}</span><span class="tag">${esc(r.grade)}适用</span><span class="tag">${esc(r.campus)}</span></div>
+          <h2 class="detail-title">${esc(r.title)}</h2>
+          ${adminBarHTML(r)}
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center;background:var(--paper);border-radius:11px;padding:11px 6px">
+            <div><b class="red" style="font-size:17px">★ ${r.rating.toFixed(1)}</b><div class="muted" style="font-size:10.5px">${r.ratingCount}人评分</div></div>
+            <div><b style="font-size:16px">${fmtNum(r.downloads)}</b><div class="muted" style="font-size:10.5px">领取</div></div>
+            <div><b style="font-size:16px">${fmtNum(r.favs)}</b><div class="muted" style="font-size:10.5px">收藏</div></div>
+            <div><b style="font-size:15px;color:${p.color}">${esc(p.short)}</b><div class="muted" style="font-size:10.5px">${r.code?'需提取码':'免提取码'}</div></div>
+          </div>
+          <div class="author-card">
+            <span class="avatar" style="background:${avColor(r.uploader.name)}">${esc(r.uploader.name.slice(0,1))}</span>
+            <div style="flex:1;min-width:0"><b style="font-size:13.5px">${esc(r.uploader.name)}</b> ${r.uploader.verified?'<span class="vbadge">'+I('shield')+' 已认证</span>':''}<div class="muted" style="font-size:11.5px">${esc(r.uploader.college)} · ${esc(r.uploader.grade)}</div></div>
+            ${r.uploader.uid!=='me'?`<button class="btn ${store.following.includes(r.uploader.uid)?'btn-outline':'btn-red'} btn-sm" data-act="follow" data-uid="${r.uploader.uid}">${store.following.includes(r.uploader.uid)?'已关注':'+ 关注'}</button>`:'<span class="tag tag-red">我的分享</span>'}
+          </div>
+          <div class="d-tabs"><button class="d-tab ${ui.detailTab==='intro'?'active':''}" data-act="dTab" data-t="intro">简介与链接</button><button class="d-tab ${ui.detailTab==='comments'?'active':''}" data-act="dTab" data-t="comments">同学评论 (${cmts.length})</button><button class="d-tab ${ui.detailTab==='related'?'active':''}" data-act="dTab" data-t="related">相关推荐</button></div>
+          ${tabContent}
+        </div>
+        <div class="d-actionbar">
+          <button class="btn ${isFav?'btn-red-outline':'btn-outline'}" data-act="fav" data-id="${r.id}" style="padding:11px 14px">${I('bookmark')} ${isFav?'已收藏':'收藏'}</button>
+          <button class="btn btn-red" style="flex:1;padding:11px 14px;font-size:14px" data-act="downloadRes" data-id="${r.id}">${I('share')} ${dlLabel}</button>
+        </div>
+      </div>
+    </div>`,'modal-detail detail-modal'+(ui.previewFull?' fullscreen':''));
+  const sc=document.querySelector('.detail-scroll');if(sc)sc.scrollTop=ui.detailTab==='comments'?0:keepTop;
+}
+
+/* ==================== 网盘链接免费领取 ==================== */
+function requestDownload(id){
+  const r=getRes(id);if(!r)return;
+  if(!r.link){openDemoLinkModal(r);return}
+  const u=safeHttpUrl(r.link);
+  if(u)openExternal(u);
+  copyTextAsync(r.code?`链接：${r.link}\n提取码：${r.code}`:r.link).then(()=>toast(r.code?`提取码 ${r.code} 已复制，正在为你打开网盘`:'网盘链接已复制，正在为你打开'));
+  const firstTime=!store.downloads.includes(r.id);
+  r.downloads++;if(firstTime)store.downloads.unshift(r.id);
+  saveStore();
+  if(ui.detailId)renderDetailModal();
+  if(ui.route==='profile'&&!ui.detailId)render();
+}
+function openDemoLinkModal(r){
+  openModalHTML(`${modalHeader('演示条目 · 模拟领取流程')}<div class="modal-body">
+    <div class="notice-banner" style="margin-bottom:14px">这是平台预置的<b>演示条目</b>，未绑定真实的外部网盘链接。当你在右上角“分享链接”里提交自己的真实网盘链接后，其他同学点开就能免费复制链接与提取码并直接跳转到你的网盘。</div>
+    <div class="link-box">
+      <div class="link-box-top"><span class="nd-pill" style="background:${providerOf(r).bg};color:${providerOf(r).color}">${esc(providerOf(r).name)}</span><span class="muted" style="font-size:11px">演示数据</span></div>
+      <div style="font-size:13px;font-weight:600">《${esc(r.title)}》</div>
+      <div class="link-code-row" style="margin-top:10px"><span>演示提取码：</span><span class="code-big">${esc(r.code||'mz01')}</span></div>
+    </div>
+    <p class="muted" style="font-size:12.5px;line-height:1.7;margin:0">左侧页面已经可以查看这份演示资料的目录与内容导读，你也可以下载导出的 Markdown 示例笔记。</p>
+  </div><div class="modal-foot"><button class="btn btn-outline" data-act="copyDemoCode" data-id="${r.id}">复制演示提取码</button><button class="btn btn-red" data-act="downloadSample" data-id="${r.id}">下载示例笔记 (.md)</button></div>`);
+}
+function downloadSampleNotes(r){
+  if(!r)return;
+  r.downloads++;if(!store.downloads.includes(r.id))store.downloads.unshift(r.id);saveStore();
+  const name=r.title.replace(/[\\/:*?"<>|]/g,'_').slice(0,50)+'.md';
+  const md=`# ${r.title}\n\n> 来源：明珠知库（华政同学网盘笔记索引）· 演示导出笔记\n> 课程：${r.course} | 类型：${r.type} | 整理人：${r.uploader.name}\n\n## 目录\n${r.outline.map((o,i)=>`${i+1}. ${o}`).join('\n')}\n\n${(r.sections||[]).map(s=>`### ${s.h}\n\n${s.p}\n\n${(s.list||[]).map(l=>'- '+l).join('\n')}\n\n> 提示：${s.tip}`).join('\n\n')}\n`;
+  const url=URL.createObjectURL(new Blob([md],{type:'text/markdown;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  closeModal();toast('示例笔记已开始下载');
+}
+async function reportDeadLink(id){
+  store.deadReported=store.deadReported||[];
+  if(store.deadReported.includes(id)||cloud.mineSet.has('dead:'+id)){toast('你已经反馈过这条链接啦，感谢帮忙维护','warn');return}
+  const r=getRes(id);if(!r)return;
+  store.deadReported.push(id);saveStore();
+  cloud.counts['dead:'+id]=(cloud.counts['dead:'+id]||0)+1;
+  cloud.mineSet.add('dead:'+id);
+  applyCloudMerge();
+  if(ui.detailId)renderDetailModal();else render();
+  toast('已提交链接失效反馈（全员同步计数），感谢帮忙维护！');
+  await sendSignal('dead:'+id);
+  if(ui.detailId)renderDetailModal();else render();
+}
+
+/* ==================== 分享网盘链接 ==================== */
+function renderTagChips(){
+  const el=document.getElementById('tagChips');if(!el)return;
+  el.innerHTML=ui.uploadTags.map((t,i)=>`<span class="tag tag-red" style="padding:4px 9px;font-size:12px">${esc(t)} <button type="button" data-act="removeTag" data-idx="${i}" style="color:var(--red);margin-left:3px">×</button></span>`).join('');
+  const cnt=document.getElementById('tagCount');if(cnt)cnt.textContent=ui.uploadTags.length+'/5';
+}
+function updateLinkProviderUI(autoFillCode=true){
+  const inp=document.getElementById('linkInput');if(!inp)return;
+  const raw=inp.value.trim(),p=detectProvider(raw),badge=document.getElementById('linkProviderBadge');
+  if(p&&badge)badge.innerHTML=`已识别为：<span class="nd-pill" style="background:${p.bg};color:${p.color}">${p.name}</span>${p.needCode?' 百度分享通常带 4 位提取码，若链接含 ?pwd= 已自动填入':' 该网盘通常无需提取码（如有密码也可填写）'}`;
+  else if(badge)badge.textContent=raw?'未识别出主流网盘域名，将按“外部链接”收录（请确认链接可公开访问）':'支持 百度网盘 / 夸克网盘 / 阿里云盘 / 蓝奏云，粘贴后自动识别';
+  if(autoFillCode&&p){const pwd=extractPwd(raw);const ci=document.getElementById('codeInput');if(pwd&&ci&&!ci.value.trim())ci.value=pwd}
+}
+function cleanPastedShareText(){
+  const inp=document.getElementById('linkInput');if(!inp)return;
+  const raw=inp.value.trim();
+  const m=raw.match(/https?:\/\/[^\s，。；、'"<>（）()]+/i);
+  if(m){const clean=m[0].replace(/[，。；、]+$/,'');inp.value=clean;const ci=document.getElementById('codeInput');const code=extractShareCode(raw)||extractPwd(clean);if(code&&ci&&!ci.value.trim())ci.value=code}
+  updateLinkProviderUI(true);
+}
+function openUploadModal(opts={}){
+  ui.uploadFiles=[];ui.editResId=opts.editId||null;
+  const r=ui.editResId?getRes(ui.editResId):null;
+  ui.uploadTags=r?r.tags.slice(0,5):[];ui.uploadCover=r?(r.cover||'note'):'note';
+  ui.prefillWantedId=opts.wantedId||null;
+  const preCourse=opts.course||r?.course||'',preTitle=opts.title||r?.title||'',preType=opts.type||r?.type||'课堂笔记',preDesc=r?r.desc:'';
+  const preLink=r?(r.link||''):'',preCode=r?(r.code||''):'';
+
