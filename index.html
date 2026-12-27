@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>明珠知库 · 华政笔记公益共享</title>
+<style>html,body{margin:0;height:100%;background:#FAF7F2;display:flex;align-items:center;justify-content:center;color:#9B1C2E;font-family:-apple-system,"Noto Serif SC",serif;font-size:16px}</style>
+</head>
+<body>
+<div id="mzLoading">明珠知库加载中…</div>
+<script src="./p0.js"></script>
+<script src="./p1.js"></script>
+<script src="./p2.js"></script>
+<script src="./p3.js"></script>
+<script>
+(async function(){
+  try {
+    const b64 = window.__MZ_B64 || "";
+    const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"));
+    const html = await new Response(stream).text();
+    document.open("text/html", "replace");
+    document.write(html);
+    document.close();
+  } catch (e) {
+    document.getElementById("mzLoading").textContent = "加载失败，请刷新重试";
+    console.error(e);
+  }
+})();
+</script>
+</body>
+</html>
