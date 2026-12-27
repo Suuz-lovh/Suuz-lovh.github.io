@@ -1,0 +1,231 @@
+  </div><div class="modal-foot"><button type="button" class="btn btn-outline" data-act="closeModal">取消</button><button type="submit" class="btn btn-red">保存资料</button></div></form>`);
+}
+function showRulesModal(){
+  openModalHTML(`${modalHeader('明珠知库 · 社区共建公约')}<div class="modal-body">
+    ${[['1. 分享有效、尊重版权','鼓励分享本人整理的课堂笔记、思维导图与公开复习资料的网盘链接。请勿分享未经授权转卖的付费课程、整本商业教材盗版扫描件、破解软件或其他侵犯著作权的内容链接。'],['2. 链接真实、保护隐私','提交链接前请确认链接可正常打开且提取码正确，定期维护自己分享的网盘文件不要取消分享。资料内请勿包含同学姓名学号、手机号等隐私信息。'],['3. 仅供学习交流','收录的笔记与真题回忆仅供个人学习参考，请遵守学校考试纪律与学术诚信规范，切勿用于考试作弊或代写。'],['4. 永久免费与信用','本站所有收录的网盘链接永久免费公开领取，不设积分门槛、不售卖资料。请分享者勿在网盘内诱导二次收费。发布失效、虚假或违规链接被举报核实后将予以下架。']].map(([h,p])=>`<div style="margin-bottom:16px"><b style="font-size:14px;color:var(--red)">${h}</b><p style="margin:5px 0 0;color:var(--ink2);font-size:13px;line-height:1.7">${p}</p></div>`).join('')}
+  </div><div class="modal-foot"><button class="btn btn-red" data-act="closeModal">我已了解</button></div>`);
+}
+
+/* ==================== 事件交互方法 ==================== */
+function toggleFav(id){
+  const r=getRes(id);if(!r)return;
+  if(store.favs.includes(id)){store.favs=store.favs.filter(x=>x!==id);r.favs=Math.max(0,r.favs-1);toast('已取消收藏')}
+  else{store.favs.unshift(id);r.favs++;toast('已加入我的收藏')}
+  saveStore();refreshAfterAction();
+}
+function refreshAfterAction(){
+  renderChrome();
+  if(ui.detailId){const top=document.querySelector('.preview-scroll')?.scrollTop||0;renderDetailModal();const ns=document.querySelector('.preview-scroll');if(ns)ns.scrollTop=top}
+  else render();
+}
+function shareRes(id){
+  const r=getRes(id);if(!r)return;
+  const link=location.href.split('#')[0]+'#library?open='+r.id;
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(link).then(()=>toast('资料链接已复制，可以直接发给同学啦')).catch(()=>toast('链接：'+link))}
+  else toast('链接已准备好，复制当前浏览器地址即可分享');
+}
+/* 全局点击委托 */
+document.addEventListener('click',async e=>{
+  if(!e.target.closest('.notif-wrap')&&ui.noticeOpen){ui.noticeOpen=false;renderChrome()}
+  if(e.target.classList.contains('modal-backdrop')){closeModal();return}
+  const el=e.target.closest('[data-act]');
+  if(!el)return;
+  const act=el.dataset.act;
+  e.preventDefault();e.stopPropagation();
+  switch(act){
+    case 'go': go(el.dataset.route);break;
+    case 'adminPin': {
+      if(!adminState.isAdmin){toast('仅站长账号可执行此操作','warn');break}
+      const id=el.dataset.id;const row=cloud.links.find(x=>x.id===id);const next=row?!row.pinned:true;
+      try{
+        await sbRpc('mz_admin_pin',{p_id:id,p_pin:next});
+        await syncFromCloud({silent:true,autoRender:false});render();
+        if(ui.detailId&&document.querySelector('.detail-scroll'))renderDetailModal();
+        toast(next?'已置顶到全站最前':'已取消置顶');
+      }catch(err){toast('操作失败：'+(err&&err.message||'无权限'),'warn')}
+      break;
+    }
+    case 'adminDelRes': {
+      if(!adminState.isAdmin){toast('仅站长账号可执行此操作','warn');break}
+      const r=getRes(el.dataset.id);const t=r?r.title:'该资料';
+      openConfirmModal('删除资料链接','确定从全站共享库永久删除「<b>'+esc(t)+'</b>」吗？其下的评论也会一并删除，此操作不可恢复。','确认删除','adminConfirmDelRes','data-id="'+el.dataset.id+'"');
+      break;
+    }
+    case 'adminConfirmDelRes': {
+      if(!adminState.isAdmin){toast('仅站长账号可执行此操作','warn');break}
+      try{
+        await sbRpc('mz_admin_delete',{p_table:'mz_links',p_id:el.dataset.id});
+        closeModal();ui.detailId=null;await syncFromCloud({silent:true,autoRender:false});render();
+        toast('已从共享库删除该资料');
+      }catch(err){toast('删除失败：'+(err&&err.message||'无权限'),'warn')}
+      break;
+    }
+    case 'adminDelCmt': {
+      if(!adminState.isAdmin){toast('仅站长账号可执行此操作','warn');break}
+      openConfirmModal('删除评论','确定删除这条评论吗？此操作不可恢复。','确认删除','adminConfirmDelCmt','data-cid="'+el.dataset.cid+'"');
+      break;
+    }
+    case 'adminConfirmDelCmt': {
+      if(!adminState.isAdmin){toast('仅站长账号可执行此操作','warn');break}
+      try{
+        await sbRpc('mz_admin_delete',{p_table:'mz_comments',p_id:el.dataset.cid});
+        await syncFromCloud({silent:true,autoRender:false});render();
+        if(ui.detailId)renderDetailModal();
+        toast('评论已删除');
+      }catch(err){toast('删除失败：'+(err&&err.message||'无权限'),'warn')}
+      break;
+    }
+    case 'adminDelWanted': {
+      if(!adminState.isAdmin){toast('仅站长账号可执行此操作','warn');break}
+      openConfirmModal('删除求助','确定从共享库删除这条求助吗？其下的回应也会一并删除。','确认删除','adminConfirmDelWanted','data-id="'+el.dataset.id+'"');
+      break;
+    }
+    case 'adminConfirmDelWanted': {
+      if(!adminState.isAdmin){toast('仅站长账号可执行此操作','warn');break}
+      try{
+        await sbRpc('mz_admin_delete',{p_table:'mz_wanted',p_id:el.dataset.id});
+        await syncFromCloud({silent:true,autoRender:false});render();toast('求助已删除');
+      }catch(err){toast('删除失败：'+(err&&err.message||'无权限'),'warn')}
+      break;
+    }
+    case 'adminDelReply': {
+      if(!adminState.isAdmin){toast('仅站长账号可执行此操作','warn');break}
+      openConfirmModal('删除回应','确定删除这条回应吗？','确认删除','adminConfirmDelReply','data-rid="'+el.dataset.rid+'"');
+      break;
+    }
+    case 'adminConfirmDelReply': {
+      if(!adminState.isAdmin){toast('仅站长账号可执行此操作','warn');break}
+      try{
+        await sbRpc('mz_admin_delete',{p_table:'mz_replies',p_id:el.dataset.rid});
+        await syncFromCloud({silent:true,autoRender:false});render();toast('回应已删除');
+      }catch(err){toast('删除失败：'+(err&&err.message||'无权限'),'warn')}
+      break;
+    }
+    case 'adminRefresh': {
+      if(!adminState.isAdmin){toast('仅站长账号可执行此操作','warn');break}
+      await refreshAdminStatus();await syncFromCloud({silent:true,autoRender:false});render();toast('云端数据已刷新');
+      break;
+    }
+    case 'goLibAll': ui.filters={q:'',category:'全部',type:'全部',college:'全部',grade:'全部',sort:'default'};ui.libLimit=12;go('library');break;
+    case 'quickSearch': closeModal();ui.filters.q=el.dataset.q||'';ui.filters.category='全部';ui.libLimit=12;go('library',{q:el.dataset.q||''});break;
+    case 'catJump': ui.filters.q='';ui.filters.type='全部';ui.libLimit=12;go('library',{category:el.dataset.cat});break;
+    case 'courseFilter': ui.filters.q=ui.filters.q===el.dataset.course?'':el.dataset.course;ui.libLimit=12;render();break;
+    case 'sortUrgent': ui.filters.sort='downloads';go('library',{sort:'downloads'});break;
+    case 'homeTab': ui.homeTab=el.dataset.t;render();break;
+    case 'filter': ui.filters[el.dataset.key]=el.dataset.val;ui.libLimit=12;render();if(window.innerWidth<=960)document.getElementById('filterPanel')?.classList.add('open');break;
+    case 'resetFilters': ui.filters={q:'',category:'全部',type:'全部',college:'全部',grade:'全部',sort:'default'};ui.libLimit=12;render();break;
+    case 'sort': ui.filters.sort=el.dataset.s;render();break;
+    case 'libView': ui.libView=el.dataset.v;render();break;
+    case 'loadMore': ui.libLimit+=12;render();break;
+    case 'openFilters': document.getElementById('filterPanel')?.classList.add('open');break;
+    case 'closeFilters': document.getElementById('filterPanel')?.classList.remove('open');break;
+    case 'openRes': openDetail(el.dataset.id);break;
+    case 'fav': toggleFav(el.dataset.id);break;
+    case 'like': {const r=getRes(el.dataset.id);if(r){if(store.likes.includes(r.id)){store.likes=store.likes.filter(x=>x!==r.id);r.likes--}else{store.likes.push(r.id);r.likes++;toast('感谢认可，已点赞！')}saveStore();refreshAfterAction()}break}
+    case 'closeModal': closeModal();break;
+    case 'pagePrev': ui.previewPage=Math.max(0,ui.previewPage-1);renderDetailModal();break;
+    case 'pageNext': {const r=getRes(ui.detailId);if(r){ui.previewPage=Math.min(getPreviewPages(r).length-1,ui.previewPage+1);renderDetailModal()}break}
+    case 'zoom': ui.previewZoom=Math.min(1.5,Math.max(0.8,+(ui.previewZoom+parseFloat(el.dataset.d)).toFixed(2)));renderDetailModal();break;
+    case 'toggleFullPreview': ui.previewFull=!ui.previewFull;renderDetailModal();break;
+    case 'dTab': ui.detailTab=el.dataset.t;renderDetailModal();break;
+    case 'setStar': ui.commentRating=parseInt(el.dataset.s)||5;renderDetailModal();break;
+    case 'follow': {const uid=el.dataset.uid;if(store.following.includes(uid))store.following=store.following.filter(x=>x!==uid);else{store.following.push(uid);toast('已关注这位同学，可在我的空间查看动态')}saveStore();renderDetailModal();break}
+    case 'likeComment': {const cmts=store.comments[el.dataset.rid]||[];const c=cmts.find(x=>x.id===el.dataset.cid);if(c){if(store.likedComments.includes(c.id)){store.likedComments=store.likedComments.filter(x=>x!==c.id);c.likes--}else{store.likedComments.push(c.id);c.likes++}saveStore();renderDetailModal()}break}
+    case 'downloadRes': requestDownload(el.dataset.id);break;
+    case 'copyLink': {const r=getRes(el.dataset.id);if(r&&r.link){copyTextAsync(r.link).then(()=>toast('网盘链接已复制到剪贴板'))}break}
+    case 'copyCode': {const r=getRes(el.dataset.id);if(r&&r.code){copyTextAsync(r.code).then(()=>toast('提取码 '+r.code+' 已复制'))}break}
+    case 'copyDemoCode': {
+      const r=getRes(el.dataset.id);
+      if(r){copyTextAsync(r.code||'mz01').then(()=>toast('演示提取码已复制：'+(r.code||'mz01')))}
+      break;
+    }
+    case 'downloadSample': downloadSampleNotes(getRes(el.dataset.id));break;
+    case 'deadLink': reportDeadLink(el.dataset.id);break;
+    case 'shareRes': shareRes(el.dataset.id);break;
+    case 'openReport': openReportModal(el.dataset.id);break;
+    case 'openUpload': requireAuth(()=>{closeModal();openUploadModal()},'分享资料需要先登录 / 注册免费账号（只需邮箱和密码，10 秒完成）');break;
+    case 'openUploadFromModal': closeModal();requireAuth(()=>{openUploadModal()},'分享资料需要先登录 / 注册免费账号');break;
+    case 'editRes': requireAuth(()=>openUploadModal({editId:el.dataset.id}));break;
+    case 'deleteRes': openConfirmModal('删除这份资料','确定要删除你分享的这条资料记录吗？删除后将不再出现在资料库目录中（你在网盘里的原文件不受影响）。','确认删除','confirmDeleteRes','data-id="'+el.dataset.id+'"');break;
+    case 'confirmDeleteRes': {
+      const id=el.dataset.id,btn=el;btn.disabled=true;btn.textContent='删除中…';
+      try{
+        const targetRes=getRes(id);
+        if((store.ownerTokens&&store.ownerTokens[id])||(targetRes&&targetRes.isCloud)){
+          if(!isLoggedIn()&&!(store.ownerTokens&&store.ownerTokens[id])){requireAuth(null,'请先登录发布该链接的账号后再删除');break}
+          const okDel=await deleteCloudOwn('mz_links',id);
+          if(!okDel){toast('删除失败，请稍后重试','warn');btn.disabled=false;btn.textContent='确认删除';break}
+          await syncFromCloud({silent:true});
+          store.resources=store.resources.filter(r=>r.id!==id);saveStore();closeModal();render();toast('已从云端共享库删除这条分享');
+        }else{
+          store.hiddenLocalIds=store.hiddenLocalIds||[];
+          if(!store.hiddenLocalIds.includes(id))store.hiddenLocalIds.push(id);
+          store.resources=store.resources.filter(r=>r.id!==id);saveStore();applyCloudMerge();closeModal();render();toast('演示条目已在本机隐藏');
+        }
+      }catch(e){btn.disabled=false;btn.textContent='确认删除';toast('删除失败：'+(e.message||'网络异常'),'warn')}
+      break;
+    }
+    case 'cleanLinkBtn': cleanPastedShareText();break;
+    case 'removeTag': ui.uploadTags.splice(parseInt(el.dataset.idx),1);renderTagChips();break;
+    case 'openWantedForm': requireAuth(()=>openWantedFormModal(el.dataset.prefill||ui.filters.q||''),'发布求助需要先登录 / 注册免费账号');break;
+    case 'supportWanted': {
+      store.supportedWanted=store.supportedWanted||[];
+      const wid=el.dataset.id,target='support:'+wid,w=store.wanted.find(x=>x.id===wid);
+      if(!w)break;
+      if(cloud.mineSet.has(target)){if(!store.supportedWanted.includes(wid))store.supportedWanted.push(wid);toast('你已经点过「我也想要」啦');render();break}
+      store.supportedWanted.push(wid);saveStore();
+      cloud.counts[target]=(cloud.counts[target]||0)+1;cloud.mineSet.add(target);applyCloudMerge();render();
+      toast('已帮你点亮“我也想要”（全站同步计数）');
+      await sendSignal(target);render();
+      break;
+    }
+    case 'flowerReply': {
+      const w=store.wanted.find(x=>x.id===el.dataset.wid),idx=parseInt(el.dataset.idx);
+      if(w&&w.replies[idx]){
+        const rp=w.replies[idx],target='flower:'+(rp.id||w.id+'_'+idx);
+        if(cloud.mineSet.has(target)){toast('这朵小花你已经送过啦，谢谢你的善意');render();break}
+        cloud.counts[target]=(cloud.counts[target]||0)+1;cloud.mineSet.add(target);applyCloudMerge();render();
+        toast('已送出感谢小花 🌸 所有同学都能看到这份感谢');
+        await sendSignal(target);render();
+      }
+      break;
+    }
+    case 'wantedFilter': ui.wantedFilter=el.dataset.v;render();break;
+    case 'openRespond': requireAuth(()=>openRespondModal(el.dataset.id),'回应同学求助需要先登录 / 注册免费账号');break;
+    case 'respondUpload': {const did=el.dataset.id,dc=el.dataset.course,dt=el.dataset.type;closeModal();requireAuth(()=>openUploadModal({wantedId:did,course:dc,type:dt}),'分享网盘链接回应求助需要先登录');break;}
+    case 'toggleReplies': ui.showReplies=ui.showReplies||[];if(ui.showReplies.includes(el.dataset.id))ui.showReplies=ui.showReplies.filter(x=>x!==el.dataset.id);else ui.showReplies.push(el.dataset.id);render();break;
+    case 'acceptReply': openConfirmModal('感谢同学并标记已解决','确认这条回应帮你找到了资料吗？确认后求助帖会标记为「已解决」，系统会替你给这位同学送上一朵感谢小花 🌸。','确认并送小花','confirmAcceptReply','data-wid="'+el.dataset.wid+'" data-idx="'+el.dataset.idx+'"');break;
+    case 'confirmAcceptReply': {const w=store.wanted.find(x=>x.id===el.dataset.wid);if(w){store.solvedWanted=store.solvedWanted||[];if(!store.solvedWanted.includes(w.id))store.solvedWanted.push(w.id);w.status='已解决';const rp=w.replies[parseInt(el.dataset.idx)];if(rp){rp.flowers=(rp.flowers||0)+1;sendSignal('flower:'+(rp.id||w.id))}saveStore();closeModal();render();toast('已标记解决并送上感谢小花 🌸')}}
+    case 'goWantedId': ui.wantedFilter='全部';ui.showReplies=ui.showReplies||[];if(!ui.showReplies.includes(el.dataset.id))ui.showReplies.push(el.dataset.id);go('wanted');setTimeout(()=>document.getElementById(el.dataset.id)?.scrollIntoView({behavior:'smooth',block:'center'}),150);break;
+    case 'showWantedById': ui.wantedFilter='全部';ui.showReplies=ui.showReplies||[];if(!ui.showReplies.includes(el.dataset.id))ui.showReplies.push(el.dataset.id);go('wanted');setTimeout(()=>document.getElementById(el.dataset.id)?.scrollIntoView({behavior:'smooth',block:'center'}),150);break;
+    case 'boardPeriod': ui.boardPeriod=el.dataset.p;render();break;
+    case 'profileTab': ui.profileTab=el.dataset.t;render();break;
+    case 'toggleNotif': ui.noticeOpen=!ui.noticeOpen;renderChrome();break;
+    case 'readAllNotif': store.notices.forEach(n=>n.read=true);saveStore();renderChrome();break;
+    case 'readNotif': {const n=store.notices.find(x=>x.id===el.dataset.id);if(n)n.read=true;saveStore();ui.noticeOpen=false;renderChrome();break}
+    case 'openFreePledge': openFreePledgeModal();break;
+    case 'openVerify': closeModal();openVerifyModal();break;
+    case 'sendCode': {const em=document.querySelector('#verifyForm input[name="email"]')?.value||'';if(!/@(stu\.)?ecupl\.edu\.cn$/i.test(em)){toast('请先输入正确的华政校园邮箱后缀','warn');break}toast('验证码已发送（演示环境验证码：202601）');const ci=document.getElementById('verifyCodeInput');if(ci)ci.value='202601';break}
+    case 'openProfileEdit': requireAuth(()=>openProfileEditModal(),'请先登录账号后再编辑个人资料');break;
+    case 'showRules': showRulesModal();break;
+    case 'toggleSetting': if(!store.settings)store.settings={};store.settings[el.dataset.k]=!store.settings[el.dataset.k];saveStore();render();break;
+    case 'exportData': {const blob=new Blob([JSON.stringify(store,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='明珠知库_我的数据.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('数据导出成功');break}
+    case 'resetDemo': openConfirmModal('重置本机个人记录','将重置你在本浏览器中的收藏、领取记录、浏览历史等个人数据（不会删除云端共享库里你或同学的链接、求助和评论）。确定继续吗？','确认重置','confirmReset');break;
+    case 'confirmReset': {const tk=store.ownerTokens||{};localStorage.removeItem(STORAGE_KEY);store=loadStore();store.ownerTokens=tk;applyCloudMerge();ui.filters={q:'',category:'全部',type:'全部',college:'全部',grade:'全部',sort:'default'};ui.profileTab='uploads';closeModal();render();toast('已重置本机个人记录（云端共享数据不受影响）');break}
+    case 'syncNow': syncFromCloud({silent:false,autoRender:true}).then(ok=>{if(ok)toast('已同步全站最新链接与回应')});break;
+    case 'switchAuthMode': switchAuthMode(el.dataset.m);break;
+    case 'skipAuth': pendingAfterLogin=null;closeModal();toast('你正在以游客身份浏览，上传或评论时会提示登录');break;
+    case 'openAuth': openAuthModal(el.dataset.m||'login');break;
+    case 'logout': doLogout();break;
+    case 'authTopClick': if(isLoggedIn())go('profile');else openAuthModal('login');break;
+  }
+});
+
+/* 全局表单提交 */
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='linkInput')updateLinkProviderUI(true)});
+document.addEventListener('paste',e=>{if(e.target&&e.target.id==='linkInput')setTimeout(()=>cleanPastedShareText(),20)});
+
+document.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=e.target,fd=new FormData(f);
+  if(f.id==='authForm'){if(authModalMode==='signup')await doSignup(f);else await doLogin(f)}
