@@ -1,0 +1,131 @@
+    </div>
+  </div>`;
+  return `<div class="paper-cover-tag" style="background:linear-gradient(135deg,#9B1C2E,#C24454);color:#fff">华政课堂笔记 · 在线预览版</div>
+    <div class="paper-title">${esc(r.title.split('｜')[0])}</div>
+    <div class="paper-meta">课程：${esc(r.course)} ｜ 适用：${esc(r.grade)} ｜ 整理：${esc(r.uploader.name)} ｜ 全站免费</div>
+    ${r.tags.map(t=>`<span class="tag tag-red" style="margin-right:6px">${esc(t)}</span>`).join('')}
+    ${pageHTML}`;
+}
+function pageBodyHTML(r,pageIdx,secIdx){
+  const s=r.sections[secIdx]||r.sections[0];
+  if(pageIdx%2===0){
+    return `<div class="paper-sec-h">${secIdx+1}. ${esc(s.h)}</div><p class="paper-p">${esc(s.p)}</p>
+      <ul class="paper-list">${(s.list||[]).map(li=>`<li>${esc(li)}</li>`).join('')}</ul>
+      ${s.tip?`<div class="paper-tip">📌 <b>学姐学长批注：</b>${esc(s.tip)}</div>`:''}`;
+  }
+  const next=r.sections[(secIdx+1)%r.sections.length];
+  return `<div class="paper-sec-h">考点速记表 · ${esc(s.h.split('：')[0])}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin:12px 0 18px;font-family:var(--sans)">
+      <tr style="background:#F7ECEC;color:#7A1624;text-align:left"><th style="border:1px solid #E6C9CD;padding:9px">对比维度</th><th style="border:1px solid #E6C9CD;padding:9px">核心要点</th><th style="border:1px solid #E6C9CD;padding:9px">常见考法</th></tr>
+      ${(s.list||[]).slice(0,3).map((li,i)=>`<tr><td style="border:1px solid #EAE2DC;padding:9px;font-weight:600">考点 ${i+1}</td><td style="border:1px solid #EAE2DC;padding:9px">${esc(li.slice(0,24))}…</td><td style="border:1px solid #EAE2DC;padding:9px">${['名词解释 / 单选','简答题高频小标题','案例分析破题点'][i]}</td></tr>`).join('')}
+    </table>
+    <div class="paper-sec-h">延伸 · ${esc(next?next.h:'综合复习建议')}</div>
+    <p class="paper-p">${esc(next?next.p:'建议结合本章目录框架进行口头复述，并在资料评论区留下你的补充笔记。')}</p>
+    <div class="paper-stamp">明珠知库 · 公益共享<br>未经许可请勿商业转卖</div>`;
+}
+function previewPageHTML(r){
+  const totalPages=Math.min(12,Math.max(4,Math.ceil(r.pages/10)||4));
+  const pIdx=Math.min(ui.previewPage,totalPages-1);
+  const secCount=r.sections.length;
+  const perSec=Math.ceil(totalPages/secCount)||1;
+  const secIdx=Math.min(secCount-1,Math.floor(pIdx/perSec));
+  return `<div style="background:linear-gradient(135deg,#2D5F8B,#3D78AC);color:#fff;border-radius:7px;padding:6px 12px;font-size:11.5px;font-weight:700;display:inline-block;margin-bottom:14px">${esc(r.course)} · 第 ${pIdx+1} / ${totalPages} 页（节选预览）</div>
+    <div class="paper-title">${esc(r.title.split('｜')[0])}</div>
+    <div class="paper-meta">${esc(r.college)} · ${esc(r.type)} · 整理人：${esc(r.uploader.name)} · 资料目录：</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 18px;font-family:var(--sans);font-size:12px">${r.outline.slice(0,6).map((o,i)=>`<div style="background:#F8F4F0;padding:7px 10px;border-radius:6px">${i+1}. ${esc(o)}</div>`).join('')}</div>
+    ${pageBodyHTML(r,pIdx,secIdx)}`;
+}
+function renderDetailModal(){
+  const r=getRes(ui.detailId);if(!r){closeModal();return}
+  const totalPages=Math.min(12,Math.max(4,Math.ceil(r.pages/10)||4));
+  if(ui.previewPage>=totalPages)ui.previewPage=totalPages-1;
+  const liked=store.likes.includes(r.id),fav=store.favs.includes(r.id),p=providerOf(r);
+  const cmts=store.comments[r.id]||[];
+  const dead=(r.deadReports||0)>=3;
+  const catLabel=CATEGORIES.find(c=>c.key===r.category)?.seal||'笔';
+  openModalHTML(`
+    <div class="modal-head">
+      <div style="min-width:0;flex:1"><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="tag tag-red">${esc(r.course)}</span><span class="tag" style="background:${p.bg};color:${p.color}">${esc(p.name)}</span><span class="tag tag-green">免费公开</span>${dead?'<span class="tag tag-amber">链接待核实</span>':''}</div>
+      <h3 class="modal-title" style="font-size:17px;margin-top:6px;white-space:normal;line-height:1.45">${esc(r.title)}</h3></div>
+      <button class="close-btn" data-act="closeModal" aria-label="关闭">${I('close')}</button>
+    </div>
+    <div class="detail-wrap" style="overflow:auto;flex:1">
+      <div class="preview-pane" style="background:#EFECE8;min-height:0;display:flex;flex-direction:column">
+        <div style="padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:#F8F6F3;flex-wrap:wrap;gap:8px">
+          <b style="font-size:12.5px">📄 资料内容与网盘信息预览</b>
+          <div style="display:flex;gap:4px;align-items:center"><button class="page-btn" data-act="prevPage" title="上一页" ${ui.previewPage<=0?'disabled style="opacity:.4"':''}>${I('chevronLeft')}</button><span style="font-size:12px;min-width:66px;text-align:center">${ui.previewPage+1} / ${totalPages} 页</span><button class="page-btn" data-act="nextPage" title="下一页" ${ui.previewPage>=totalPages-1?'disabled style="opacity:.4"':''}>${I('chevronRight')}</button></div>
+        </div>
+        <div class="preview-scroll" style="overflow:auto;flex:1">
+          <div class="paper-sheet">${previewPageHTML(r)}</div>
+          <div class="muted" style="font-size:11.5px;text-align:center;margin-top:10px">预览页为整理大纲节选，完整原版文件请通过下方网盘链接免费获取</div>
+        </div>
+      </div>
+      <div class="detail-right">
+        <div class="seg-tabs" style="padding:12px 16px 0;border-bottom:1px solid var(--line);border-radius:0;gap:18px">
+          ${[['intro','资料介绍'],['link','网盘链接'],['comment',`评价 (${cmts.length})`],['related','同课程']].map(([k,l])=>`<button class="seg-tab ${ui.detailTab===k?'active':''}" style="border-radius:0;border-bottom:2px solid ${ui.detailTab===k?'var(--red)':'transparent'};margin-bottom:-1px;padding:8px 2px 10px" data-act="detailTab" data-t="${k}">${l}</button>`).join('')}
+        </div>
+        <div class="detail-scroll">
+          ${ui.detailTab==='intro'?`
+            ${adminBarHTML(r)}
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+              <span class="avatar" style="background:${avColor(r.uploader.name)}">${esc(r.uploader.name.slice(0,1))}</span>
+              <div><b style="font-size:13.5px">${esc(r.uploader.name)}</b> ${r.uploader.verified?'<span class="vbadge">'+I('shield')+'</span>':''}<div class="muted" style="font-size:11.5px">${esc(r.uploader.college)} · ${esc(r.uploader.grade)}</div></div>
+              ${r.mine?'<span class="tag tag-red" style="margin-left:auto">我的分享</span>':''}
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:var(--paper);border-radius:10px;padding:11px 8px;text-align:center;margin-bottom:14px">
+              <div><b style="font-size:15px">${r.pages||'—'}</b><div class="muted" style="font-size:11px">页数</div></div>
+              <div><b style="font-size:15px">${esc(r.size||'网盘')}</b><div class="muted" style="font-size:11px">大小</div></div>
+              <div><b style="font-size:15px">★ ${r.rating.toFixed(1)}</b><div class="muted" style="font-size:11px">${r.ratingCount} 人评分</div></div>
+              <div><b style="font-size:15px">${fmtNum(r.downloads)}</b><div class="muted" style="font-size:11px">领取次数</div></div>
+            </div>
+            <h4 style="margin:14px 0 8px;font-size:14px">资料简介</h4><p style="font-size:13px;color:var(--ink2);line-height:1.75;margin:0">${esc(r.desc)}</p>
+            <h4 style="margin:16px 0 8px;font-size:14px">目录 / 章节大纲</h4>
+            <div style="display:flex;flex-direction:column;gap:6px">${r.outline.map((o,i)=>`<div style="display:flex;gap:10px;font-size:12.5px;padding:8px 10px;background:#FAF8F5;border-radius:7px"><span style="color:var(--red);font-weight:700">0${i+1}</span><span>${esc(o)}</span></div>`).join('')}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px">${r.tags.map(t=>`<span class="tag tag-click" data-act="quickSearch" data-q="${esc(t)}"># ${esc(t)}</span>`).join('')}</div>
+            ${r.isCloud?`<div style="margin-top:16px;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)"><span>你觉得这份资料有用吗？</span><button class="btn btn-outline btn-sm" data-act="rateRes" data-id="${r.id}" data-star="5">★ 打 5 分</button><button class="btn btn-outline btn-sm" data-act="rateRes" data-id="${r.id}" data-star="4">★ 打 4 分</button></div>`:''}
+          `:ui.detailTab==='link'?`
+            <div class="link-box" style="margin-top:2px;padding:16px">
+              <div class="link-box-top"><b style="font-size:14px">${esc(p.name)}分享地址</b><span class="nd-pill" style="background:${p.bg};color:${p.color}">${dead?'⚠️ 有多人反馈失效，请谨慎查看':'✓ 免费直接领取'}</span></div>
+              ${r.link?`<a class="link-url" href="${esc(safeHttpUrl(r.link))}" target="_blank" rel="noopener noreferrer">${esc(r.link)}</a>`:'<div class="muted" style="font-size:12.5px;margin:6px 0 10px;line-height:1.65">这是站内收录的示范目录条目，未绑定真实网盘地址；同学真实上传的链接会直接显示在这里。</div>'}
+              <div class="link-code-row"><span>提取码：</span>${r.code?`<span class="code-big">${esc(r.code)}</span><button class="btn btn-outline btn-sm" data-act="copyCode" data-code="${esc(r.code)}">复制提取码</button>`:'<b style="color:var(--green)">免提取码 / 链接内含密码</b>'}</div>
+              <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+                ${r.link?`<button class="btn btn-red" data-act="openResLink" data-id="${r.id}">${I('share')} 打开网盘链接</button><button class="btn btn-outline" data-act="copyLink" data-id="${r.id}">复制链接</button>`:`<button class="btn btn-red-outline" data-act="goWantedByCourse" data-course="${esc(r.course)}">求同学补充真实网盘链接</button>`}
+              </div>
+            </div>
+            <div class="notice-banner" style="background:var(--paper);color:var(--ink2);font-size:12.5px;line-height:1.7">
+              <b>公益领取须知：</b>文件保存在分享同学自己的网盘中，明珠知库不存储文件本体、不收任何费用。如链接失效或被取消分享，请点击下方“反馈失效”，或前往互助广场求补链。
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+              <button class="btn btn-outline btn-sm" data-act="reportDead" data-id="${r.id}" style="${cloud.mineSet.has('dead:'+r.id)?'color:var(--red);border-color:var(--red-line)':''}">${cloud.mineSet.has('dead:'+r.id)?'✓ 已反馈失效':'⚠️ 反馈链接失效'}</button>
+              ${r.isCloud&&r.mine?`<button class="btn btn-outline btn-sm" style="color:var(--red)" data-act="deleteRes" data-id="${r.id}">${I('trash')} 删除我的分享</button>`:''}
+            </div>
+          `:ui.detailTab==='comment'?`
+            <form id="commentForm" data-resid="${r.id}" style="background:var(--paper);padding:12px;border-radius:10px;margin-bottom:14px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:13px">留下真实评价，帮后来同学避雷</b><div style="display:flex;gap:2px">${[1,2,3,4,5].map(n=>`<button type="button" class="star-btn" data-act="setStar" data-star="${n}" style="font-size:20px;color:${n<=ui.commentRating?'var(--gold)':'#D8D2CA'};padding:0 2px">★</button>`).join('')}</div></div>
+              <textarea class="ta" name="text" rows="2" maxlength="300" placeholder="这份资料哪里好用？有没有错别字或补充考点？（友善交流）" style="background:#fff"></textarea>
+              <div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="submit" class="btn btn-red btn-sm">发布评价</button></div>
+            </form>
+            <div>${cmts.length?cmts.map(c=>{const ck=r.id+'_'+c.id;return `<div class="cmt-item"><div style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;gap:8px;align-items:center"><span class="avatar avatar-sm" style="background:${avColor(c.name)}">${esc(c.name.slice(0,1))}</span><b style="font-size:12.5px">${esc(c.name)}</b></div><span class="muted" style="font-size:11px">${esc(c.time)} ${c.stars?`· ${'★'.repeat(c.stars)}`:''} ${adminState.isAdmin&&c.isCloud?`<button class="btn btn-ghost btn-sm" style="padding:0 0 0 6px;font-size:11px;color:var(--red)" data-act="adminDelCmt" data-cid="${c.id}">删除</button>`:''}</span></div><p style="margin:7px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.65">${esc(c.text)}</p><div style="margin-top:4px"><button class="btn btn-ghost btn-sm" style="padding:2px 0;font-size:11.5px;${store.likedComments.includes(ck)?'color:var(--red)':''}" data-act="likeComment" data-resid="${r.id}" data-cid="${c.id}" data-key="${ck}">${I('heart')} ${c.likes||0}</button></div></div>`}).join(''):'<div class="muted" style="text-align:center;padding:24px 0;font-size:13px">还没有人评价，来说两句吧～</div>'}</div>
+          `:renderRelatedHTML(r)}
+        </div>
+        <div class="d-actionbar">
+          <button class="btn ${liked?'btn-red-outline':'btn-outline'}" data-act="like" data-id="${r.id}">${I('heart')} <span>${liked?'已赞':'点赞'} ${r.likes}</span></button>
+          <button class="btn ${fav?'btn-red-outline':'btn-outline'}" data-act="fav" data-id="${r.id}">${I('bookmark')} <span>${fav?'已收藏':'收藏'}</span></button>
+          ${r.link?`<button class="btn btn-red" style="flex:2" data-act="openResLink" data-id="${r.id}">${I('download')} 免费打开网盘链接</button>`:`<button class="btn btn-red" style="flex:2" data-act="detailTab" data-t="link">查看网盘信息</button>`}
+        </div>
+      </div>
+    </div>`);
+}
+function renderRelatedHTML(r){
+  const rel=store.resources.filter(x=>x.id!==r.id&&(x.course===r.course||x.category===r.category)).slice(0,6);
+  return `<div>${rel.length?rel.map(x=>`<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2);cursor:pointer;align-items:center" data-act="openRes" data-id="${x.id}">
+    <div style="width:44px;height:54px;border-radius:7px;background:${providerOf(x).bg};color:${providerOf(x).color};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none">${esc(providerOf(x).short)}</div>
+    <div style="min-width:0;flex:1"><b style="font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.title)}</b><div class="muted" style="font-size:11.5px;margin-top:4px">★ ${x.rating.toFixed(1)} · ${fmtNum(x.downloads)} 人领取 · 免费</div></div>
+  </div>`).join(''):'<div class="muted" style="padding:20px 0;text-align:center">暂无同课程其他资料</div>'}</div>`;
+}
+function openDetail(id){
+  const r=getRes(id);if(!r)return;
+  ui.detailId=id;ui.detailTab=r.link?'link':'intro';ui.previewPage=0;ui.commentRating=5;
+  store.history=[id,...store.history.filter(x=>x!==id)].slice(0,20);saveStore();
+  renderDetailModal();
+}

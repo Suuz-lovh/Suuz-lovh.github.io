@@ -1,0 +1,181 @@
+
+/* ==================== 分享 / 上传网盘链接 ==================== */
+function openUploadModal(prefill={}){
+  if(!requireAuth(()=>openUploadModal(prefill)))return;
+  ui.uploadTags=prefill.tags?prefill.tags.slice():[];
+  ui.uploadCover=prefill.cover||'note';
+  ui.prefillWantedId=prefill.wantedId||null;
+  const courseOpts=['','民法总论','刑法总论','刑法分论','法理学','宪法学','中国法制史','民事诉讼法','刑事诉讼法','商法学','经济法','知识产权法','国际公法','国际私法','国际经济法','行政法与行政诉讼法','法律职业资格考试','法学考研','大学英语','法律英语','马克思主义基本原理','中国近现代史纲要','高等数学','学术写作与规范'];
+  openModalHTML(`
+    ${modalHeader(ui.prefillWantedId?'分享网盘链接 · 回应同学求助':'分享网盘链接 · 公益共建')}
+    <form id="uploadForm" style="display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden">
+      <div class="modal-body">
+        <div class="notice-banner" style="background:var(--green-soft);color:var(--green);margin-bottom:16px;line-height:1.65">
+          <b>纯公益分享，全站永久免费：</b>文件继续保存在你自己的百度 / 夸克等网盘里，这里只收录链接与提取码。请确认分享链接已设为“任何人可查看”，不要设置过期时间。
+        </div>
+        <div class="form-grid">
+          <div class="form-item full"><label>网盘分享链接 <span class="req">*</span></label>
+            <textarea class="ta" name="link" id="upLink" rows="2" required placeholder="粘贴百度网盘、夸克网盘、阿里云盘或蓝奏云链接，也支持直接粘贴带提取码的整段分享口令"></textarea>
+            <div class="field-tip" id="upLinkDetect">支持识别链接类型，自动提取链接里的 pwd 提取码</div>
+          </div>
+          <div class="form-item full"><label>提取码（如链接里没带 pwd 参数请填写）</label>
+            <div style="display:flex;gap:8px;align-items:center"><input class="inp" name="code" id="upCode" maxlength="10" placeholder="例如：a8k2（夸克/阿里等无需提取码可留空）" style="flex:1"><button type="button" class="btn btn-outline btn-sm" data-act="clearUpCode">清空</button></div>
+          </div>
+          <div class="form-item full"><label>资料标题 <span class="req">*</span></label><input class="inp" name="title" required maxlength="60" value="${esc(prefill.title||ui.prefillTitle||'')}" placeholder="例：民法总论手写精编笔记｜附思维导图"></div>
+          <div class="form-item"><label>所属课程 <span class="req">*</span></label>
+            <input class="inp" name="course" id="upCourse" list="courseDatalist" required value="${esc(prefill.course||ui.prefillCourse||'')}" placeholder="输入或选择课程，如：民法总论">
+            <datalist id="courseDatalist">${courseOpts.filter(Boolean).map(c=>`<option value="${c}">`).join('')}</datalist>
+          </div>
+          <div class="form-item"><label>资料类型</label><select class="sel" name="type" id="upType">${TYPES.map(t=>`<option value="${t}" ${prefill.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+          <div class="form-item"><label>所属学院</label><select class="sel" name="college">${COLLEGES.map(c=>`<option value="${c}" ${store.user.college===c?'selected':''}>${c}</option>`).join('')}</select></div>
+          <div class="form-item"><label>适用年级</label><select class="sel" name="grade">${['通用','大一','大二','大三','大四','研究生'].map(g=>`<option value="${g}">${g}</option>`).join('')}</select></div>
+          <div class="form-item"><label>资料页数（大约）</label><input class="inp" type="number" name="pages" min="0" max="2000" placeholder="如：45"></div>
+          <div class="form-item"><label>标签（用空格或逗号分隔）</label><input class="inp" name="tagsStr" id="upTagsStr" placeholder="如：思维导图 期末重点 易错点"></div>
+          <div class="form-item full"><label>一句话介绍（写给后来领取的同学）</label><textarea class="ta" name="desc" rows="2" maxlength="200" placeholder="例：结合了王泽鉴老师和课堂 PPT 整理，重点法条用红笔标出，期末前突击很够用。"></textarea></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-act="closeModal">取消</button>
+        <button type="submit" class="btn btn-red">免费发布到资料库</button>
+      </div>
+    </form>`);
+  const linkInput=document.getElementById('upLink');
+  linkInput.addEventListener('input',()=>{
+    const raw=linkInput.value.trim();
+    const urlM=raw.match(/https?:\/\/[^\s，。；"'<>]+/i);
+    const url=urlM?urlM[0]:'';
+    const d=detectProvider(url);
+    const pwd=extractPwd(url)||extractShareCode(raw);
+    if(pwd){const codeEl=document.getElementById('upCode');if(codeEl&&!codeEl.value)codeEl.value=pwd}
+    const tip=document.getElementById('upLinkDetect');
+    if(tip){
+      if(d){tip.innerHTML=`已识别：<b style="color:${d.color}">${d.name}</b> · ${pwd?'已自动识别提取码 '+pwd:(d.needCode?'请检查是否需补充 4 位提取码':'该网盘通常无需提取码')}`;tip.style.color=d.color}
+      else{tip.textContent=raw?'暂未识别为标准网盘域名，请确认是可公开访问的 http(s) 分享链接':'支持识别链接类型，自动提取链接里的 pwd 提取码';tip.style.color=''}
+    }
+    const titleEl=document.querySelector('#uploadForm input[name="title"]');
+  });
+}
+async function submitUpload(form){
+  if(form.dataset.busy==='1')return;
+  if(!requireAuth(()=>toast('登录状态已恢复，请重新点击发布分享','warn')))return;
+  const fd=new FormData(form);
+  const raw=String(fd.get('link')||'').trim();
+  const urlM=raw.match(/https?:\/\/[^\s，。；"'<>]+/i);
+  const link=urlM?urlM[0]:raw;
+  const d=detectProvider(link);
+  if(!d){toast('请填写有效的网盘分享链接（以 http:// 或 https:// 开头）','warn');return}
+  const title=String(fd.get('title')||'').trim();
+  const course=String(fd.get('course')||'').trim();
+  if(!title||!course){toast('请填写资料标题和所属课程','warn');return}
+  const norm=normalizeUrl(link);
+  const dup=store.resources.find(r=>r.link&&normalizeUrl(r.link)===norm);
+  if(dup){toast('这个网盘链接已经在资料库里啦：《'+dup.title.slice(0,18)+'》','warn');return}
+  const code=String(fd.get('code')||'').trim()||extractPwd(link)||extractShareCode(raw);
+  const type=String(fd.get('type')||'课堂笔记');
+  const tagsStr=String(fd.get('tagsStr')||'').trim();
+  const tags=tagsStr?tagsStr.split(/[\s,，、]+/).filter(Boolean).slice(0,5):[course,'笔记分享'];
+  const pages=parseInt(fd.get('pages'))||0;
+  const college=String(fd.get('college')||store.user.college);
+  const grade=String(fd.get('grade')||'通用');
+  const desc=String(fd.get('desc')||'').trim()||`同学分享的《${course}》${type}，涵盖${tags.join('、')}，免费公开领取。`;
+  const cat=COURSE_CAT[course]||({'通识必修':'通识必修'}[course])||uiCategoryByText(title+course+type);
+  const localId=randId('ur');
+  const newRes={id:localId,title,course,category:cat,college,type,grade,campus:store.user.campus||'松江校区',price:0,pages,size:'网盘文件',format:'PDF',cover:coverStyleByType(type),tags,link,code,providerName:d.name,deadReports:0,uploader:{uid:'me',name:store.user.name,college:store.user.college,grade:store.user.grade||grade,verified:store.user.verified},desc,outline:[tags[0]||course+'核心框架',tags[1]||'重点难点解析','典型例题与易错点提示','期末冲刺背诵清单'],sections:makeFallbackSections(course,title,tags,[tags[0]||course+'核心框架',tags[1]||'重点难点解析','典型例题与易错点']),rating:5.0,ratingCount:0,likes:0,downloads:0,favs:0,createdDays:0,featured:false,urgent:false,mine:true,isCloud:false};
+  form.dataset.busy='1';setFormBusy(form,true,'正在发布到云端…');
+  try{
+    const tk=makeToken();
+    const payload={title,course,category:cat,college,type,grade,campus:newRes.campus,pages,tags,link,code,providerName:d.name,desc,outline:newRes.outline,sections:newRes.sections,uploader:{name:store.user.name,college:store.user.college,grade:store.user.grade,verified:store.user.verified},likes:0,favs:0,downloads:1,rating:5.0,ratingCount:0};
+    const rows=await sbFetch('mz_links',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({id:localId,url_norm:norm,payload,owner_token:tk,actor:getClientId()})});
+    const realId=rows&&rows[0]?rows[0].id:localId;
+    store.ownerTokens=store.ownerTokens||{};store.ownerTokens[realId]=tk;saveStore();
+    newRes.id=realId;newRes.isCloud=true;
+    closeModal();
+    toast('发布成功！全站同学现在都能看到你分享的链接啦');
+    await syncFromCloud({silent:true});
+    go('library');ui.filters.q='';ui.filters.category='全部';ui.libLimit=24;render();
+    setTimeout(()=>openDetail(realId),250);
+  }catch(e){
+    if(e.code==='23505')toast('这个链接刚刚已被其他同学收录，正在为你刷新列表','warn');
+    else toast('发布失败：'+(e.message||'网络异常，请稍后重试'),'warn');
+  }finally{form.dataset.busy='0';setFormBusy(form,false,'')}
+}
+function uiCategoryByText(s){
+  if(/刑/.test(s))return '刑事法学';
+  if(/民诉|刑诉|诉讼法|仲裁/.test(s))return '程序法学';
+  if(/宪法|法理|法制史|行政|习近平法治/.test(s))return '公法理论';
+  if(/国际|知产|知识产权/.test(s))return '国际与知产';
+  if(/英语|四六级|雅思|外语/.test(s))return '外语与英语';
+  if(/法考|考研|保研|考公/.test(s))return '法考与升学';
+  if(/民法|商法|合同|物权|经济法/.test(s))return '民法商法';
+  return '通识必修';
+}
+function openFreePledgeModal(){
+  openModalHTML(`${modalHeader('明珠知库 · 全站免费承诺')}
+    <div class="modal-body">
+      <div style="text-align:center;padding:10px 0 18px"><div style="width:62px;height:62px;border-radius:50%;background:var(--red-soft);color:var(--red);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">${I('heart')}</div><h3 class="serif" style="font-size:21px;margin:0 0 8px">从同学中来，到同学中去</h3><p class="muted" style="margin:0;font-size:13px;line-height:1.7">明珠知库由华政同学自发共建，不是生意，也没有付费墙。</p></div>
+      <div class="rule-list">
+        <div class="rule-item"><b>01</b><span><b>全站链接永久免费公开</b>：不设积分门槛、不设会员解锁、不看广告换下载。</span></div>
+        <div class="rule-item"><b>02</b><span><b>尊重每一份原创整理</b>：分享他人笔记请征得原作者同意并注明来源，禁止商用转卖牟利。</span></div>
+        <div class="rule-item"><b>03</b><span><b>只收录链接，不存文件</b>：文件保存在分享者自己的网盘中，如失效可反馈或到互助广场求补链。</span></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-red" data-act="closeModal">我知道啦，一起守护公益共享</button></div>`);
+}
+function openRulesModal(){
+  openModalHTML(`${modalHeader('明珠知库社区公约')}
+    <div class="modal-body">
+      <div class="rule-list">
+        <div class="rule-item"><b>一</b><span><b>真实友善</b>：评论区鼓励指出错漏与补充页码，不人身攻击、不阴阳怪气。</span></div>
+        <div class="rule-item"><b>二</b><span><b>版权边界</b>：仅限同学个人学习交流，严禁将整本商业教材、盗版机构付费课程打包外传牟利；机构盗版课链接会被移除。</span></div>
+        <div class="rule-item"><b>三</b><span><b>隐私保护</b>：笔记里如含未公开的电话、身份证号等个人隐私，请先打码再分享链接。</span></div>
+        <div class="rule-item"><b>四</b><span><b>互助回馈</b>：领到资料后顺手点个“有用”或在互助广场回帮一位同学，让善意流动下去。</span></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-red" data-act="closeModal">遵守公约，文明共享</button></div>`);
+}
+function openVerifyModal(){
+  if(!requireAuth(()=>openVerifyModal()))return;
+  openModalHTML(`${modalHeader('华政校园邮箱认证')}
+    <form id="verifyForm">
+      <div class="modal-body">
+        <div class="notice-banner" style="margin-bottom:14px">使用学校邮箱 <b>@ecupl.edu.cn</b> 或 <b>@stu.ecupl.edu.cn</b> 认证后，你的头像旁会显示校园认证小盾牌，方便同学确认校友身份。</div>
+        <div class="form-item"><label>校园邮箱</label><input class="inp" type="email" name="schoolEmail" required value="${esc(store.user.email.endsWith('edu.cn')?store.user.email:'')}" placeholder="学号@stu.ecupl.edu.cn"></div>
+        <div class="form-item" style="margin-top:12px"><label>邮箱收到的 6 位验证码（演示环境点击发送即可看到）</label><div style="display:flex;gap:8px"><input class="inp" name="code" required placeholder="输入 6 位数字" maxlength="6" style="flex:1"><button type="button" class="btn btn-outline" data-act="sendVCode" style="flex:none">发送验证码</button></div></div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-act="closeModal">取消</button><button type="submit" class="btn btn-red">完成认证</button></div>
+    </form>`);
+}
+function openProfileEditModal(){
+  if(!requireAuth(()=>openProfileEditModal()))return;
+  openModalHTML(`${modalHeader('编辑个人资料')}
+    <form id="profileEditForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-item"><label>昵称</label><input class="inp" name="name" required maxlength="20" value="${esc(store.user.name)}"></div>
+          <div class="form-item"><label>年级</label><select class="sel" name="grade">${['大一','大二','大三','大四','研究生','青年教师'].map(g=>`<option ${store.user.grade===g?'selected':''}>${g}</option>`).join('')}</select></div>
+          <div class="form-item"><label>学院</label><select class="sel" name="college">${COLLEGES.map(c=>`<option ${store.user.college===c?'selected':''}>${c}</option>`).join('')}</select></div>
+          <div class="form-item"><label>校区</label><select class="sel" name="campus">${['松江校区','长宁校区'].map(c=>`<option ${store.user.campus===c?'selected':''}>${c}</option>`).join('')}</select></div>
+          <div class="form-item full"><label>个性签名</label><input class="inp" name="signature" maxlength="60" value="${esc(store.user.signature)}"></div>
+        </div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-act="closeModal">取消</button><button type="submit" class="btn btn-red">保存资料</button></div>
+    </form>`);
+}
+function openWantedFormModal(prefill=''){
+  if(!requireAuth(()=>openWantedFormModal(prefill)))return;
+  openModalHTML(`${modalHeader('发布求资料求助')}
+    <form id="wantedForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-item full"><label>求助标题 <span class="req">*</span></label><input class="inp" name="title" required maxlength="60" value="${esc(prefill&&!ui.prefillWantedId?'求一份 '+prefill+' 相关资料':(ui.prefillTitle?'求一份 '+ui.prefillTitle+' 笔记':''))}" placeholder="一句话说清你想要什么资料"></div>
+          <div class="form-item"><label>所属课程</label><input class="inp" name="course" required value="${esc(ui.prefillCourse||(prefill&&COURSE_CAT[prefill]?prefill:''))}" placeholder="如：国际私法"></div>
+          <div class="form-item"><label>希望的资料形式</label><select class="sel" name="type">${TYPES.map(t=>`<option ${ui.prefillType===t?'selected':''}>${t}</option>`).join('')}</select></div>
+          <div class="form-item full"><label>紧急程度</label><div style="display:flex;gap:8px;flex-wrap:wrap">${['普通求助','3 天后考试','一周内','期末前'].map((u,i)=>`<label class="tag tag-click" style="padding:7px 12px;cursor:pointer;background:${i===1?'var(--red-soft)':'#F5F2EE'};color:${i===1?'var(--red)':'var(--ink2)'}"><input type="radio" name="urgent" value="${u}" ${i===1?'checked':''} style="margin-right:5px">${u}</label>`).join('')}</div></div>
+          <div class="form-item full"><label>具体需求描述</label><textarea class="ta" name="detail" rows="3" required placeholder="例如：希望是表格对比版，最好包含xxx章，这周五考试比较急～"></textarea></div>
+        </div>
+        <div class="notice-banner" style="margin-top:4px;background:var(--paper);color:var(--muted);font-size:12px">纯公益互助广场不设置任何积分悬赏，热心同学回应后你可以给他们送免费小花表示感谢 🌸</div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-act="closeModal">取消</button><button type="submit" class="btn btn-red">发布求助</button></div>
+    </form>`);
+  ui.prefillCourse='';ui.prefillTitle='';ui.prefillType='';
+}
