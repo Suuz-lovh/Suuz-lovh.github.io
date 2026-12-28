@@ -122,7 +122,7 @@ function loadStore(){
   }catch(e){console.warn('localStorage read failed',e)}
   s.ownerTokens=s.ownerTokens||{};
   s.hiddenLocalIds=s.hiddenLocalIds||[];s.hiddenWantedIds=s.hiddenWantedIds||[];
-  s.resources=s.resources.filter(r=>!s.hiddenLocalIds.includes(r.id));
+  s.resources=s.resources.filter(r=>!s.hiddenLocalIds.includes(r.id)&&(r.isCloud||(r.link&&!r.demoLink)));
   s.wanted=s.wanted.filter(w=>!s.hiddenWantedIds.includes(w.id));
   s.resources.forEach(r=>{if(!r.isCloud){r.mine=false;if(r.uploader&&r.uploader.uid==='me')r.uploader.uid='seed_'+r.id}});
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(s))}catch(e){}
