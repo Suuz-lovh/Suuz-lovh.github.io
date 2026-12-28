@@ -1,5 +1,6 @@
   return `<div style="background:#FFF8E6;border:1px solid #F0D88A;border-radius:10px;padding:10px 12px;margin:10px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-size:12.5px;color:#7A5A00">🛡️ 站长管理</b><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" data-act="adminPin" data-id="${r.id}">${r.pinned?'取消置顶':'📌 置顶到全站最前'}</button><button class="btn btn-red btn-sm" data-act="adminDelRes" data-id="${r.id}">删除此链接</button></div></div>`;
 }
+ICONS.gift='<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8c-3 0-5-1.5-5-3.5S10 2 12 8zm0 0c3 0 5-1.5 5-3.5S14 2 12 8z"/>';ICONS.settings='<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>';
 function adminConsoleHTML(){
   const cl=cloud.links||[],cc=cloud.comments||[];
   return `<div class="card" style="padding:20px">
@@ -237,7 +238,7 @@ function applyCloudMerge(){
 
   const resMap=new Map();
   baseSnapshot.resources.forEach(br=>{
-    if(hiddenL.includes(br.id))return;
+    if(hiddenL.includes(br.id)||br.demoLink||!br.link)return;
     const r=JSON.parse(JSON.stringify(br));
     r.mine=false;if(r.uploader&&r.uploader.uid==='me')r.uploader.uid='seed_'+r.id;
     r.likes=(br.likes||0)+(store.likes.includes(r.id)?1:0);
@@ -248,6 +249,6 @@ function applyCloudMerge(){
   const cloudNorms=new Set(cloud.links.map(l=>l.url_norm).filter(Boolean));
   cloud.links.forEach(row=>{
     const p=Object.assign({},row.payload||{});
+    if(!p.link)return;
     const isMine=!!ownerTokens[row.id]||(isLoggedIn()&&!!row.user_id&&row.user_id===authState.user.id);
     const days=Math.max(0,Math.floor((Date.now()-Date.parse(row.created_at||Date.now()))/86400000));
-
