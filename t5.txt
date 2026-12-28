@@ -84,7 +84,7 @@ async function syncFromCloud(opts={}){
     if(opts.autoRender&&changed){
       const modalOpen=!!document.getElementById('modalRoot').innerHTML;
       const typing=/INPUT|TEXTAREA|SELECT/.test((document.activeElement&&document.activeElement.tagName)||'');
-      if(!modalOpen&&!typing){const y=window.scrollY||0;render();window.scrollTo(0,y)}
+      if(!modalOpen&&!typing){const y=window.scrollY||0;render();window.scrollTo(0,y)}else if(modalOpen&&!ui.detailId){const y=window.scrollY||0;render();window.scrollTo(0,y)}
       else if(ui.detailId&&!typing){
         const ds=document.querySelector('.detail-scroll'),top=ds?ds.scrollTop:0;
         const ta=document.querySelector('#commentForm textarea'),taVal=ta?ta.value:null;
@@ -267,4 +267,3 @@ function renderChrome(){
 function renderMobileNav(){
   const tab=(route,ic,label)=>`<button class="mtab ${ui.route===route?'active':''}" data-act="go" data-route="${route}">${I(ic)}<span>${label}</span></button>`;
   document.getElementById('mobileTabbar').innerHTML=tab('home','home','首页')+tab('library','folder','资料库')+
-
