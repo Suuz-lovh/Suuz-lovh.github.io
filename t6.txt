@@ -17,7 +17,7 @@ function render(){
 function viewHome(){
   const totalDownloads=store.resources.reduce((s,r)=>s+r.downloads,0);
   const hot=[...store.resources].sort((a,b)=>b.downloads-a.downloads).slice(0,3);
-  const sprints=store.resources.filter(r=>r.urgent).slice(0,4);
+  const sprints=(store.resources.filter(r=>r.urgent).length?store.resources.filter(r=>r.urgent):store.resources).slice(0,4);
   let list=ui.homeTab==='latest'?[...store.resources].sort((a,b)=>a.createdDays-b.createdDays):ui.homeTab==='exam'?store.resources.filter(r=>r.type==='期末重点'||r.type==='真题回忆'):[...store.resources].sort((a,b)=>b.rating-a.rating||b.favs-a.favs);
   list=list.slice(0,6);
   const leaders=leaderboardData('week').slice(0,5);
@@ -40,9 +40,9 @@ function viewHome(){
           <button class="btn btn-outline btn-lg" data-act="openUpload">${I('share')} 分享网盘链接</button>
         </div>
         <div class="hero-stats">
-          <div class="hstat"><b>${(2840+store.resources.length).toLocaleString()}+</b><span>份同学共享资料</span></div>
-          <div class="hstat"><b>186</b><span>门华政本研课程</span></div>
-          <div class="hstat"><b>${fmtNum(totalDownloads+18600)}</b><span>次笔记链接被领取</span></div>
+          <div class="hstat"><b>${store.resources.length}</b><span>份同学共享资料</span></div>
+          <div class="hstat"><b>${new Set(store.resources.map(r=>r.course)).size}</b><span>门课程有同学分享</span></div>
+          <div class="hstat"><b>${fmtNum(totalDownloads)}</b><span>次笔记链接被领取</span></div>
           <div class="hstat"><b>4.86</b><span>同学平均好评分</span></div>
         </div>
       </div>
@@ -53,7 +53,7 @@ function viewHome(){
           <div class="nb-body">
             ${hot.map((r,i)=>`<div class="nb-row" data-act="openRes" data-id="${r.id}">
               <span class="rank-no r${i+1}">${i+1}</span>
-              <div style="min-width:0"><div class="nb-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.title)}</div><div class="nb-meta">${esc(r.course)} · ${esc(r.uploader.name)} · ${r.pages} 页</div></div>
+              <div style="min-width:0"><div class="nb-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.title)}</div><div class="nb-meta">${esc(r.course)} · ${esc(r.uploader.name)} · ${r.pages>0?r.pages+' 页':'网盘链接'}</div></div>
               <div class="nb-score">★ ${r.rating.toFixed(1)}<br><span style="color:var(--muted);font-weight:400">${fmtNum(r.downloads)} 领取</span></div>
             </div>`).join('')}
           </div>
@@ -84,7 +84,7 @@ function viewHome(){
         ${sprints.map(r=>`<div class="sprint-card" data-act="openRes" data-id="${r.id}">
           <div class="sc-top"><span class="tag tag-red">${esc(r.course)}</span><span class="red" style="font-weight:700;font-size:12px">免费公开</span></div>
           <h4>${esc(r.title)}</h4>
-          <div class="sc-foot"><span>★ ${r.rating.toFixed(1)} · ${r.pages}页</span><span style="color:var(--red);font-weight:600">立即预览 →</span></div>
+          <div class="sc-foot"><span>★ ${r.rating.toFixed(1)} · ${r.pages>0?r.pages+'页':'网盘链接'}</span><span style="color:var(--red);font-weight:600">立即预览 →</span></div>
         </div>`).join('')}
       </div>
     </div>
@@ -217,4 +217,3 @@ function viewWanted(){
         <div style="margin-top:10px">
           <button class="btn btn-ghost btn-sm" style="padding-left:0" data-act="toggleReplies" data-id="${w.id}">${w.replies.length?`查看 ${w.replies.length} 条回应`:'暂无回应 · 来当第一个帮忙的人'} ${I('chevronDown')}</button>
           ${ui.showReplies&&ui.showReplies.includes(w.id)?`<div>${w.replies.length?w.replies.map((rp,idx)=>{const fk=w.id+'_'+idx,ridKey='flower:'+(rp.id||fk),fg=cloud.mineSet.has(ridKey);return `<div class="reply-box" style="margin-bottom:7px">
-
